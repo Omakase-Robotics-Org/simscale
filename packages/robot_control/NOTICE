@@ -1,0 +1,17 @@
+# Third-party attribution
+
+The hardware adapter uses the public [i2rt](https://github.com/i2rt-robotics/i2rt)
+library under the MIT license; its motor topology, angle unwrapping, and teaching
+handle conventions follow that project's public examples and robot factory.
+The complete upstream license is in `LICENSE-i2rt`.
+
+The dependency is pinned to `7809b5b17227162d265f922e2e10598c0e214322`.
+The supplied YAM linear-gripper MJCF combines i2rt's arm and gripper model
+(model lineage `ac096928d6899ddf852a71c5e8fbaa6055cd9745`) with the SimScale wrist
+camera and mount calibration. Its dynamics, joint ranges, and payload parameters
+are preserved from the calibrated control model. The package includes its mesh
+dependencies so the MJCF can be loaded without another repository checkout.
+
+These tools are a minimal, portable reference for robot dynamics alignment
+and simulation teleoperation. They are not the full real-robot teleoperation
+or policy-evaluation stack and do not include policy weights or inference code.

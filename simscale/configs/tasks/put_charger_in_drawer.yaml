@@ -1,0 +1,140 @@
+# PutChargerInDrawer: open a drawer, place the charger, and close the drawer.
+# Task settings override configs/defaults.yaml.
+
+# Gymnasium IDs served by this file. Use variants for ID-specific settings.
+env_names:
+  - PutChargerInDrawer-v0
+  - PutChargerInDrawer-Mimic-v0
+
+# This task overrides YAM finger friction and the grasp pad check.
+# The pad check is off because valid contacts may lie beyond the pad keypoints.
+robot:
+  gripper:
+    finger_friction: 0.5
+  grasp:
+    check_pad: false
+
+# ---- Objects ---------------------------------------------------------
+# Region size includes each object's footprint; orientation range is ± yaw.
+# Cabinet link masses are set under object_physics.
+objects:
+  charger:
+    category: Charger
+    mass: 0.020
+    asset: null
+    enable_ccd: true                       # only the charger rigid body uses sweep CCD
+    randomization:
+      region_size: [0.12, 0.40]            # XY spawn region in meters, including the charger footprint.
+      orientation_range_deg: 45            # Yaw spans -180 to -90 degrees about the default -135.
+  cabinet:                                 # articulated; moving-link mass set by object_physics
+    category: Cabinet
+    asset: null
+    randomization:
+      region_size: [0.35, 0.60]            # XY spawn region in meters, including the cabinet footprint.
+      orientation_range_deg: 15            # Yaw spans 180 to 210 degrees, keeping the drawer mouth reachable.
+
+# ---- Grasp detection -------------------------------------------------
+# The left arm detects charger contact; the right detects cabinet-handle contact.
+grasp_detect:
+  left_arm: [charger]
+  right_arm: [cabinet]
+
+# ---- Runtime kwargs forwarded to the task-env constructor -----------
+kwargs:
+  gripper_grasp_clamp_extra: 0.0075
+
+modes:
+  teleoperation:
+    # Collect at three cabinet yaw angles with both positions centered.
+    # Fractions span each range; 0.5 is its center. Saving advances the schedule.
+    pose_schedule:
+      charger:
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+      cabinet:
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.16667}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.83333}}
+  evaluation:
+    sim:
+      device: cpu
+    # Pick and open need 30 consecutive steps. Placement has its own stability window.
+    success:
+      pick_required_consecutive_steps: 30
+      open_required_consecutive_steps: 30
+      place_required_consecutive_steps: 1
+
+# ---- Stage-success thresholds ---------------------------------------
+success:
+  charger_pick_height_m: 0.05
+  drawer_open_threshold_m: 0.05            # one drawer must open past this (stage 2)
+  drawer_closed_threshold_m: 0.03          # every drawer within this of closed for final success
+  placement_margin_m: 0.005                # charger must clear init_z + this at placement check
+  placement_stability_window_s: 1.0        # charger Z stable for this long
+  placement_stability_tol_m: 0.02
+  pick_required_consecutive_steps: 8
+  open_required_consecutive_steps: 8
+  place_required_consecutive_steps: 8
+
+# ---- MimicGen subtask signals ---------------------------------------
+mimic_signals:
+  charger_lift_threshold_m: 0.03
+  # Detect the first right-arm cabinet approach from right link_6 motion. The
+  # detector is armed only after charger lift. Left-arm motion is deliberately not
+  # part of this signal; source collection determines the desired left rest pose.
+  right_motion_started_window_frames: 30   # steps (1 s) rolling onset window
+  right_motion_started_delta_m: 0.04       # m, direction-independent right link_6 displacement
+  # Detect the source demo's first purposeful left-arm placement motion after
+  # drawer_opened. It marks where active replay begins; the generated trajectory
+  # first interpolates to the source pose 15 frames before gripper release, then
+  # continues replay at the immediately following source frame.
+  left_placement_motion_delta_m: 0.02       # m from left link_6 pose at drawer opening
+  # A release begins when the absolute left-gripper command moves in the opening
+  # (negative) direction by at least this amount in one control step. Detection is
+  # armed only after drawer_opened and retained as a source-demo quality check.
+  left_gripper_release_delta_rad: 0.001  # Linear finger travel in meters despite the key suffix.
+  # Keep replaying the demonstrated left-arm retreat in the cabinet frame for one
+  # second after release, then return in joint space to the source rest pose.
+  left_post_release_replay_steps: 30       # steps (1 s at 30 Hz)
+  # Detect the beginning of purposeful drawer closing after charger placement.
+  # Across the rolling window, any dynamically discovered drawer prismatic joint
+  # may trigger the signal; no drawer name or semantic sidecar is required.
+  drawer_closing_started_window_frames: 30 # steps (1 s at 30 Hz)
+  drawer_closing_started_delta_m: 0.01     # m closed by one drawer over the window
+  # The right release signal uses the same first-opening-command convention. Keep
+  # replaying the final cabinet-relative subtask for 30 source steps after it, then
+  # transition in joint space to the demonstrated final right-arm joints.
+  right_gripper_release_delta_rad: 0.001  # Linear finger travel in meters.
+  right_post_release_replay_steps: 30      # steps (1 s at 30 Hz)
+
+# ---- Runtime grasp assists ------------------------------------------
+# Attach the right gripper to the grasped drawer body while it holds the handle.
+grasp_assist:
+  right_handle:
+    mechanism: fixed_joint
+    # mechanism: target_friction  # alternative to fixed_joint; uses friction settings below
+    arm: right_arm
+    target: {object: cabinet, collision_group: handle}
+    grasp_delay_s: 0.0
+    # friction: {high: 50.0, low: 0.5, reset: 0.5}
+
+# ---- Persistent object physics -------------------------------------
+# Separate from grasp_assist because these values do not change with grasp state.
+object_physics:
+  cabinet:
+    moving_body_non_handle_friction: 0.0  # drawer faces stay slippery; handles are excluded
+    non_moving_body_friction: 1.0         # stationary housing/base keeps normal table grip
+    non_moving_body_total_mass_kg: 10.0  # housing mass; total is 10 kg + 0.1 kg per drawer
+    moving_body_mass_kg: 0.1      # consistent drawer inertia across generated cabinets
+
+# Example: variant settings apply only to the named Gymnasium ID.
+# Add the ID to env_names before enabling this block.
+#
+# variants:
+#   PutChargerInDrawer-v1:
+#     objects:
+#       charger:
+#         randomization: {region_size: [0.20, 0.40], orientation_range_deg: 60}
+#     success:
+#       placement_stability_window_s: 0.5

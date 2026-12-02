@@ -1,30 +1,26 @@
-"""
-Script to add mimic annotations to demos for MimicGen data generation.
+r"""Mark the subtask boundaries of recorded demonstrations for DexMimicGen.
 
-This script:
-1. Loads recorded teleoperation demos (states + actions)
-2. Replays them using STATE-BASED replay (setting state at each step)
-3. Records subtask termination signals automatically (--auto) or manually
-4. Saves annotated demos for MimicGen generation
+Replay restores the available source states and steps the recorded actions so
+the task can measure contacts and motion. Automatic annotation records the
+task's subtask signals. In manual mode, an operator marks boundaries in Kit.
+The output HDF5 contains the annotated episodes. Set a seed to repeat the
+environment's randomization when regenerating labels.
 
-IMPORTANT: Uses state-based replay to ensure exact trajectory reproduction.
-Physics simulation is non-deterministic, so action-only replay causes drift.
+From the repository root::
 
-Usage:
-  python annotate_demos.py \
-    --task PutPotOnCooktop-Mimic-v0 \
-    --input_file /path/to/teleoperation_data.hdf5 \
-    --output_file /path/to/annotated_dataset.hdf5 \
-    --assets_root_path /path/to/assets \
-    --enable_cameras \
-    --auto \
-    --headless
+    uv run scripts/mimic/annotate_demos.py --task PutPotOnCooktop-Mimic-v0 \
+        --input_file /path/to/teleop.hdf5 --output_file /path/to/annotated.hdf5 \
+        --assets_root_path /path/to/objects --auto --seed 42 --headless
 """
 
 import argparse
 import os
+import sys
+from pathlib import Path
 
-from isaaclab.app import AppLauncher
+from simscale.configs import resolve_device
+from simscale.configs.profile import load_task_profile
+from simscale.envs.launcher import add_simulation_args, launch_app
 
 # Parse arguments before launching IsaacLab
 parser = argparse.ArgumentParser(description="Annotate demonstrations for MimicGen data generation.")
@@ -36,16 +32,26 @@ parser.add_argument("--output_file", type=str, required=True,
                     help="Path to output HDF5 dataset with annotations")
 parser.add_argument("--auto", action="store_true", default=False,
                     help="Automatically annotate subtasks using get_subtask_term_signals()")
+parser.add_argument("--seed", type=int, help="Seed environment creation and reset randomization for repeatable annotations.")
 parser.add_argument("--assets_root_path", type=str, default=None,
-                    help="Root path containing asset categories. Joined with category/instance from dataset.")
+                    help="Objects directory containing the category and instance paths saved in the recording.")
+parser.add_argument("--task_profile", type=Path,
+                    help="Explicit matched assets_instance_paths/config_overrides JSON for a tuned source")
 
 # IsaacLab arguments
-AppLauncher.add_app_launcher_args(parser)
+add_simulation_args(parser)
+parser.set_defaults(device=None)
 args = parser.parse_args()
+if not args.auto and (args.headless or (args.visualizer is not None and "kit" not in args.visualizer)):
+    parser.error("Manual annotation requires the Kit window. Use --auto for headless annotation.")
+if not os.path.isfile(args.input_file):
+    parser.error(f"Input file not found: {args.input_file}")
+if Path(args.output_file).with_suffix(".hdf5").exists():
+    parser.error(f"Annotation output already exists: {args.output_file}. Choose a new filename.")
+args.device = resolve_device(args.task, "replay", args.device)
 
 # Launch IsaacLab
-app_launcher = AppLauncher(args)
-simulation_app = app_launcher.app
+simulation_app = launch_app(args)
 
 """Rest of the imports after IsaacLab launch."""
 
@@ -56,13 +62,14 @@ from isaaclab.envs import ManagerBasedRLMimicEnv
 from isaaclab.utils.datasets import EpisodeData, HDF5DatasetFileHandler
 
 # Import task environments to trigger registration
-import yamlab.envs.tasks
-import yamlab.envs.mimic
+import simscale.envs.tasks
+import simscale.envs.mimic
 
-from yamlab.utils.recorders import configure_annotation_recorder
-from yamlab.utils.task_creation import create_task_environment
-from yamlab.utils.assets import load_assets_instance_paths_from_dataset
-from yamlab.utils.io import copy_dataset_metadata
+from simscale.utils.replay import ReplayTimeline
+from simscale.utils.recorders import configure_annotation_recorder
+from simscale.utils.task_creation import create_task_environment
+from simscale.utils.assets import load_assets_instance_paths_from_dataset
+from simscale.datasets.metadata import copy_dataset_metadata
 
 # Global state for manual annotation
 is_paused = False
@@ -96,82 +103,59 @@ def mark_subtask_cb():
     print(f"Marked subtask signal at action index: {current_action_index}")
 
 
-# ============================================================================
-# Replay Functions - STATE-BASED replay for exact trajectory reproduction
-# ============================================================================
+# Replay source states and actions to record subtask signals.
 
 def replay_episode(env, episode: EpisodeData, success_term=None) -> bool:
-    """Replays an episode using STATE-BASED replay.
+    """Replay an episode using its saved states and actions.
     
-    IMPORTANT: This sets the full simulation state at each step rather than
-    relying on physics to reproduce trajectories from actions. This is necessary
-    because physics simulation is non-deterministic and action-only replay causes
-    objects to slip or trajectories to diverge.
-    
+    Restore the source pose before applying each action. Saved policy joint
+    positions determine whether each episode stores pre-step or post-step states.
+
     Args:
         env (ManagerBasedRLMimicEnv): The environment to replay the episode in.
         episode (EpisodeData): The recorded episode data to replay.
         success_term: Optional termination term to check for task success.
 
     Returns:
-        bool: True if the episode replayed and the success condition was met.
+        bool: True if replay completed and no supplied success check reported failure.
     """
     global current_action_index, skip_episode, is_paused
     
-    # Get initial state
-    initial_state = episode.get_initial_state()
-    if initial_state is None:
-        initial_state = episode.data.get("initial_state")
-    
-    if initial_state is None:
-        print("[WARNING] No initial state found in episode")
-        return False
-    
+    timeline = ReplayTimeline(episode)
+    initial_state = timeline.before_action(0)
+
     # Check if states are available for state-based replay
     has_states = "states" in episode.data
     if not has_states:
         print("[WARNING] No states found in episode - falling back to action-only replay")
         print("[WARNING] This may cause trajectory divergence due to physics non-determinism")
     
-    # Reset simulation and recorder
+    # Reset the task as well as the simulator to clear the previous episode's stage flags.
     env.sim.reset()
+    env.reset()
     if env.recorder_manager is not None:
         env.recorder_manager.reset()
     
     # Set initial state
     env_ids = torch.tensor([0], device=env.device, dtype=torch.int64)
     env.scene.reset_to(initial_state, env_ids, is_relative=False)
+    # Source snapshots do not include sensor history. Discard the previous
+    # episode's contacts before the pre-step recorder evaluates the first grasp.
+    for sensor in env.scene.sensors.values():
+        sensor.reset(env_ids)
     env.sim.forward()
-    
-    # Reset subtask latch states (CRITICAL for MimicGen)
-    # The latch states must be cleared at the start of each episode replay
-    # Otherwise signals from previous episode will carry over
     if hasattr(env, 'reset_subtask_latch_states'):
         env.reset_subtask_latch_states(env_ids=None)
-    
-    # Reset episode data iterators
-    episode._next_state_index = 0
-    episode._next_action_index = 0
-    
-    # Skip first state (it's the initial state we already set)
-    if has_states:
-        _ = episode.get_next_state()
+    env.obs_buf = env.observation_manager.compute(update_history=False)
+
+    # replay_episode() resets the recorder above, which also clears the initial
+    # state captured by env.reset(). Record the actual source initial state again.
+    if env.recorder_manager is not None:
+        env.recorder_manager.record_post_reset(env_ids)
     
     first_action = True
-    action_index = 0
-    
-    while True:
-        # Get next state and action
-        if has_states:
-            next_state = episode.get_next_state()
-        else:
-            next_state = None
-        next_action = episode.get_next_action()
-        
-        # Check if we've reached the end
-        if next_action is None:
-            break
-        
+    for action_index, next_action in enumerate(episode.data["actions"]):
+        pre_action_state = timeline.before_action(action_index) if has_states and action_index else None
         current_action_index = action_index
         
         # Handle pause for manual annotation
@@ -183,24 +167,27 @@ def replay_episode(env, episode: EpisodeData, success_term=None) -> bool:
                 if skip_episode:
                     return False
         
-        # STATE-BASED REPLAY: Set full state at each step
-        # This ensures object positions match exactly what was recorded
-        if next_state is not None:
-            env.scene.reset_to(next_state, env_ids, is_relative=False)
+        # Restore the source state before this action. Refresh articulation
+        # kinematics and pre-step observations while retaining contacts from
+        # the preceding physics step for the subtask signals.
+        if pre_action_state is not None:
+            env.scene.reset_to(pre_action_state, env_ids, is_relative=False)
             env.sim.forward()
+            env.obs_buf = env.observation_manager.compute(update_history=False)
         
         # Prepare action tensor
         if isinstance(next_action, torch.Tensor):
             if next_action.dim() == 1:
                 next_action = next_action.unsqueeze(0)
-            action_tensor = next_action.to(env.device)
+            action_tensor = next_action.to(env.device).clone()
         else:
             action_tensor = torch.tensor(next_action, device=env.device, dtype=torch.float32).unsqueeze(0)
         
         # Step the environment (triggers recorder hooks to capture datagen info)
         env.step(action_tensor)
         
-        action_index += 1
+        if (action_index + 1) % 1000 == 0:
+            print(f"\tReplayed {action_index + 1} actions", flush=True)
     
     # Check success if term provided
     if success_term is not None:
@@ -210,7 +197,7 @@ def replay_episode(env, episode: EpisodeData, success_term=None) -> bool:
                 return False
         except Exception as e:
             print(f"[WARNING] Failed to check success term: {e}")
-            # Continue anyway - success check is optional for annotation
+            # Subtask annotation can proceed without a task-level success check.
     
     return True
 
@@ -263,10 +250,21 @@ def annotate_episode_auto(env, episode: EpisodeData, success_term=None) -> bool:
             return False
         
         subtask_term_signal_dict = annotated_episode.data["obs"]["datagen_info"]["subtask_term_signals"]
-        
-        # Verify each signal was detected at least once
+
+        # Mimic splits each arm at a rising edge for every non-final subtask.
+        required_boundaries = {
+            subtask.subtask_term_signal
+            for subtasks in env.cfg.subtask_configs.values()
+            for subtask in subtasks[:-1]
+            if subtask.subtask_term_signal is not None
+        }
+        for signal_name in required_boundaries:
+            flags = torch.as_tensor(subtask_term_signal_dict[signal_name]).bool().flatten()
+            if not torch.any(~flags[:-1] & flags[1:]):
+                print(f'\tMissing rising edge for subtask "{signal_name}".')
+                return False
         for signal_name, signal_flags in subtask_term_signal_dict.items():
-            signal_flags = torch.tensor(signal_flags, device=env.device)
+            signal_flags = torch.as_tensor(signal_flags, device=env.device)
             if not torch.any(signal_flags):
                 is_episode_annotated_successfully = False
                 print(f'\tDid not detect completion for subtask "{signal_name}".')
@@ -343,11 +341,12 @@ def annotate_episode_manual(env, episode: EpisodeData, success_term, subtask_ter
         annotated_episode = env.recorder_manager.get_episode(0)
         num_actions = len(episode.data.get("actions", []))
         
-        for signal_name, signal_action_index in subtask_term_signal_action_indices.items():
-            # Signal is False before completion, True after
-            subtask_signals = torch.ones(num_actions, dtype=torch.bool)
-            subtask_signals[:signal_action_index] = False
-            annotated_episode.add(f"obs/datagen_info/subtask_term_signals/{signal_name}", subtask_signals)
+        # The recorder already holds the whole episode. Store one flag per action,
+        # using the same time axis as the automatically recorded signals.
+        steps = torch.arange(num_actions, device=env.device)
+        annotated_episode.data["obs"]["datagen_info"]["subtask_term_signals"] = {
+            name: steps >= boundary for name, boundary in subtask_term_signal_action_indices.items()
+        }
     
     except Exception as e:
         print(f"\t[ERROR] Failed to add annotations: {e}")
@@ -361,7 +360,7 @@ def annotate_episode_manual(env, episode: EpisodeData, success_term, subtask_ter
 # ============================================================================
 
 def main():
-    """Main function to annotate demonstrations."""
+    """Replay source states and save each episode with its arm-specific subtask labels."""
     global is_paused
     
     print("=" * 80)
@@ -373,17 +372,13 @@ def main():
     print(f"Auto mode: {args.auto}")
     print("=" * 80)
     
-    # Check input file exists
-    if not os.path.exists(args.input_file):
-        print(f"[ERROR] Input file not found: {args.input_file}")
-        return 0
-    
     # Load dataset
     dataset_file_handler = HDF5DatasetFileHandler()
     dataset_file_handler.open(args.input_file)
     episode_count = dataset_file_handler.get_num_episodes()
     
     if episode_count == 0:
+        dataset_file_handler.close()
         print("[ERROR] No episodes found in dataset.")
         return 0
     
@@ -391,6 +386,9 @@ def main():
     
     # Load asset paths from dataset
     assets_instance_paths = load_assets_instance_paths_from_dataset(args.input_file, args.assets_root_path)
+    task_profile = load_task_profile(args.task_profile)
+    if task_profile.get("assets_instance_paths"):
+        assets_instance_paths = dict(assets_instance_paths or {}, **task_profile["assets_instance_paths"])
     if assets_instance_paths is None:
         print("[ERROR] Could not load asset paths from dataset")
         return 0
@@ -409,8 +407,12 @@ def main():
     env = create_task_environment(
         task_name=args.task,
         assets_instance_paths=assets_instance_paths,
+        config_overrides=task_profile.get("config_overrides", {}),
         mode="replay",  # replay mode: num_envs=1, terminations disabled
+        device=args.device,
+        seed=args.seed,
     )
+
 
     # Replace the default recorder with annotation-specific one
     configure_annotation_recorder(env, output_dir, output_filename, args.auto)
@@ -492,18 +494,34 @@ def main():
     output_file_path = os.path.join(output_dir, f"{output_filename}.hdf5")
     if os.path.exists(output_file_path):
         print(f"\n[INFO] Copying metadata from input to output dataset...")
-        copy_dataset_metadata(args.input_file, output_file_path)
+        copy_dataset_metadata(args.input_file, output_file_path, asset_paths=assets_instance_paths)
     else:
         print(f"[WARNING] Output file not found, skipping metadata copy: {output_file_path}")
     
-    # Cleanup
+    # Fail before environment teardown. In this Isaac runtime ``env.close()`` may
+    # end the process, so status handling placed after it is not reliable.
     dataset_file_handler.close()
+    if exported_count == 0:
+        print(
+            "[ERROR] Annotation exported zero episodes. The output cannot be used "
+            "for MimicGen generation; review the missing-signal messages above."
+        )
+        # Raising SystemExit here leaves non-daemon Kit threads alive in some
+        # Isaac versions. The dataset handler is already closed, so flush the
+        # diagnostic and terminate this failed CLI run deterministically.
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(1)
+
+    # Cleanup
     env.close()
     
     return exported_count
 
 
 if __name__ == "__main__":
-    successful_count = main()
-    simulation_app.close()
-    exit(successful_count)
+    try:
+        if main() == 0:
+            sys.exit(1)
+    finally:
+        simulation_app.close()

@@ -1,0 +1,1069 @@
+#usda 1.0
+(
+    defaultPrim = "workstation_only"
+    metersPerUnit = 1
+    subLayers = [
+        @workstation.usd@
+    ]
+    upAxis = "Z"
+)
+
+# The visible 0.700 x 1.105 x 0.010 m tabletop is tiled into 7 x 12 convex
+# boxes. Each tile retains the visual surface at z=0.750 m and bottom at
+# z=0.740 m. Small convex pieces support native GPU contact generation without
+# extending collision geometry below the visible slab. Shared by all tasks.
+over "workstation_only"
+{
+    over "workstation"
+    {
+        over "collisions"
+        {
+            over "table_surface" (
+                active = false
+            )
+            {
+            }
+
+            def "TableCoACD"
+            {
+                def Mesh "hull_000" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, -0.46041664, 0.75), (0.398, -0.46041664, 0.74), (0.298, -0.46041664, 0.75), (0.398, -0.5525, 0.75), (0.398, -0.5525, 0.74), (0.298, -0.46041664, 0.74), (0.298, -0.5525, 0.75), (0.298, -0.5525, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_001" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, -0.3683333, 0.75), (0.398, -0.3683333, 0.74), (0.298, -0.3683333, 0.75), (0.398, -0.46041664, 0.75), (0.398, -0.46041664, 0.74), (0.298, -0.3683333, 0.74), (0.298, -0.46041664, 0.75), (0.298, -0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_002" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, -0.27625, 0.75), (0.398, -0.27625, 0.74), (0.298, -0.27625, 0.75), (0.398, -0.3683333, 0.75), (0.398, -0.3683333, 0.74), (0.298, -0.27625, 0.74), (0.298, -0.3683333, 0.75), (0.298, -0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_003" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, -0.18416665, 0.75), (0.398, -0.18416665, 0.74), (0.298, -0.18416665, 0.75), (0.398, -0.27624997, 0.75), (0.398, -0.27624997, 0.74), (0.298, -0.18416665, 0.74), (0.298, -0.27624997, 0.75), (0.298, -0.27624997, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_004" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, -0.09208333, 0.75), (0.398, -0.09208333, 0.74), (0.298, -0.09208333, 0.75), (0.398, -0.18416665, 0.75), (0.398, -0.18416665, 0.74), (0.298, -0.09208333, 0.74), (0.298, -0.18416665, 0.75), (0.298, -0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_005" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, 7.632783e-17, 0.75), (0.398, 7.632783e-17, 0.74), (0.298, 7.632783e-17, 0.75), (0.398, -0.09208333, 0.75), (0.398, -0.09208333, 0.74), (0.298, 7.632783e-17, 0.74), (0.298, -0.09208333, 0.75), (0.298, -0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_006" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, 0.09208333, 0.75), (0.398, 0.09208333, 0.74), (0.298, 0.09208333, 0.75), (0.398, 3.469447e-17, 0.75), (0.398, 3.469447e-17, 0.74), (0.298, 0.09208333, 0.74), (0.298, 3.469447e-17, 0.75), (0.298, 3.469447e-17, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_007" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, 0.18416665, 0.75), (0.398, 0.18416665, 0.74), (0.298, 0.18416665, 0.75), (0.398, 0.09208333, 0.75), (0.398, 0.09208333, 0.74), (0.298, 0.18416665, 0.74), (0.298, 0.09208333, 0.75), (0.298, 0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_008" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, 0.27625, 0.75), (0.398, 0.27625, 0.74), (0.298, 0.27625, 0.75), (0.398, 0.18416665, 0.75), (0.398, 0.18416665, 0.74), (0.298, 0.27625, 0.74), (0.298, 0.18416665, 0.75), (0.298, 0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_009" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, 0.3683333, 0.75), (0.398, 0.3683333, 0.74), (0.298, 0.3683333, 0.75), (0.398, 0.27625, 0.75), (0.398, 0.27625, 0.74), (0.298, 0.3683333, 0.74), (0.298, 0.27625, 0.75), (0.298, 0.27625, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_010" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, 0.46041664, 0.75), (0.398, 0.46041664, 0.74), (0.298, 0.46041664, 0.75), (0.398, 0.3683333, 0.75), (0.398, 0.3683333, 0.74), (0.298, 0.46041664, 0.74), (0.298, 0.3683333, 0.75), (0.298, 0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_011" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.398, 0.5525, 0.75), (0.398, 0.5525, 0.74), (0.298, 0.5525, 0.75), (0.398, 0.46041664, 0.75), (0.398, 0.46041664, 0.74), (0.298, 0.5525, 0.74), (0.298, 0.46041664, 0.75), (0.298, 0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_012" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, -0.46041664, 0.75), (0.498, -0.46041664, 0.74), (0.398, -0.46041664, 0.75), (0.498, -0.5525, 0.75), (0.498, -0.5525, 0.74), (0.398, -0.46041664, 0.74), (0.398, -0.5525, 0.75), (0.398, -0.5525, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_013" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, -0.3683333, 0.75), (0.498, -0.3683333, 0.74), (0.398, -0.3683333, 0.75), (0.498, -0.46041664, 0.75), (0.498, -0.46041664, 0.74), (0.398, -0.3683333, 0.74), (0.398, -0.46041664, 0.75), (0.398, -0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_014" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, -0.27625, 0.75), (0.498, -0.27625, 0.74), (0.398, -0.27625, 0.75), (0.498, -0.3683333, 0.75), (0.498, -0.3683333, 0.74), (0.398, -0.27625, 0.74), (0.398, -0.3683333, 0.75), (0.398, -0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_015" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, -0.18416665, 0.75), (0.498, -0.18416665, 0.74), (0.398, -0.18416665, 0.75), (0.498, -0.27624997, 0.75), (0.498, -0.27624997, 0.74), (0.398, -0.18416665, 0.74), (0.398, -0.27624997, 0.75), (0.398, -0.27624997, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_016" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, -0.09208333, 0.75), (0.498, -0.09208333, 0.74), (0.398, -0.09208333, 0.75), (0.498, -0.18416665, 0.75), (0.498, -0.18416665, 0.74), (0.398, -0.09208333, 0.74), (0.398, -0.18416665, 0.75), (0.398, -0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_017" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, 7.632783e-17, 0.75), (0.498, 7.632783e-17, 0.74), (0.398, 7.632783e-17, 0.75), (0.498, -0.09208333, 0.75), (0.498, -0.09208333, 0.74), (0.398, 7.632783e-17, 0.74), (0.398, -0.09208333, 0.75), (0.398, -0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_018" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, 0.09208333, 0.75), (0.498, 0.09208333, 0.74), (0.398, 0.09208333, 0.75), (0.498, 3.469447e-17, 0.75), (0.498, 3.469447e-17, 0.74), (0.398, 0.09208333, 0.74), (0.398, 3.469447e-17, 0.75), (0.398, 3.469447e-17, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_019" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, 0.18416665, 0.75), (0.498, 0.18416665, 0.74), (0.398, 0.18416665, 0.75), (0.498, 0.09208333, 0.75), (0.498, 0.09208333, 0.74), (0.398, 0.18416665, 0.74), (0.398, 0.09208333, 0.75), (0.398, 0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_020" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, 0.27625, 0.75), (0.498, 0.27625, 0.74), (0.398, 0.27625, 0.75), (0.498, 0.18416665, 0.75), (0.498, 0.18416665, 0.74), (0.398, 0.27625, 0.74), (0.398, 0.18416665, 0.75), (0.398, 0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_021" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, 0.3683333, 0.75), (0.498, 0.3683333, 0.74), (0.398, 0.3683333, 0.75), (0.498, 0.27625, 0.75), (0.498, 0.27625, 0.74), (0.398, 0.3683333, 0.74), (0.398, 0.27625, 0.75), (0.398, 0.27625, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_022" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, 0.46041664, 0.75), (0.498, 0.46041664, 0.74), (0.398, 0.46041664, 0.75), (0.498, 0.3683333, 0.75), (0.498, 0.3683333, 0.74), (0.398, 0.46041664, 0.74), (0.398, 0.3683333, 0.75), (0.398, 0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_023" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.498, 0.5525, 0.75), (0.498, 0.5525, 0.74), (0.398, 0.5525, 0.75), (0.498, 0.46041664, 0.75), (0.498, 0.46041664, 0.74), (0.398, 0.5525, 0.74), (0.398, 0.46041664, 0.75), (0.398, 0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_024" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, -0.46041664, 0.75), (0.598, -0.46041664, 0.74), (0.498, -0.46041664, 0.75), (0.598, -0.5525, 0.75), (0.598, -0.5525, 0.74), (0.498, -0.46041664, 0.74), (0.498, -0.5525, 0.75), (0.498, -0.5525, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_025" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, -0.3683333, 0.75), (0.598, -0.3683333, 0.74), (0.498, -0.3683333, 0.75), (0.598, -0.46041664, 0.75), (0.598, -0.46041664, 0.74), (0.498, -0.3683333, 0.74), (0.498, -0.46041664, 0.75), (0.498, -0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_026" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, -0.27625, 0.75), (0.598, -0.27625, 0.74), (0.498, -0.27625, 0.75), (0.598, -0.3683333, 0.75), (0.598, -0.3683333, 0.74), (0.498, -0.27625, 0.74), (0.498, -0.3683333, 0.75), (0.498, -0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_027" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, -0.18416665, 0.75), (0.598, -0.18416665, 0.74), (0.498, -0.18416665, 0.75), (0.598, -0.27624997, 0.75), (0.598, -0.27624997, 0.74), (0.498, -0.18416665, 0.74), (0.498, -0.27624997, 0.75), (0.498, -0.27624997, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_028" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, -0.09208333, 0.75), (0.598, -0.09208333, 0.74), (0.498, -0.09208333, 0.75), (0.598, -0.18416665, 0.75), (0.598, -0.18416665, 0.74), (0.498, -0.09208333, 0.74), (0.498, -0.18416665, 0.75), (0.498, -0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_029" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, 7.632783e-17, 0.75), (0.598, 7.632783e-17, 0.74), (0.498, 7.632783e-17, 0.75), (0.598, -0.09208333, 0.75), (0.598, -0.09208333, 0.74), (0.498, 7.632783e-17, 0.74), (0.498, -0.09208333, 0.75), (0.498, -0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_030" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, 0.09208333, 0.75), (0.598, 0.09208333, 0.74), (0.498, 0.09208333, 0.75), (0.598, 3.469447e-17, 0.75), (0.598, 3.469447e-17, 0.74), (0.498, 0.09208333, 0.74), (0.498, 3.469447e-17, 0.75), (0.498, 3.469447e-17, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_031" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, 0.18416665, 0.75), (0.598, 0.18416665, 0.74), (0.498, 0.18416665, 0.75), (0.598, 0.09208333, 0.75), (0.598, 0.09208333, 0.74), (0.498, 0.18416665, 0.74), (0.498, 0.09208333, 0.75), (0.498, 0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_032" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, 0.27625, 0.75), (0.598, 0.27625, 0.74), (0.498, 0.27625, 0.75), (0.598, 0.18416665, 0.75), (0.598, 0.18416665, 0.74), (0.498, 0.27625, 0.74), (0.498, 0.18416665, 0.75), (0.498, 0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_033" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, 0.3683333, 0.75), (0.598, 0.3683333, 0.74), (0.498, 0.3683333, 0.75), (0.598, 0.27625, 0.75), (0.598, 0.27625, 0.74), (0.498, 0.3683333, 0.74), (0.498, 0.27625, 0.75), (0.498, 0.27625, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_034" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, 0.46041664, 0.75), (0.598, 0.46041664, 0.74), (0.498, 0.46041664, 0.75), (0.598, 0.3683333, 0.75), (0.598, 0.3683333, 0.74), (0.498, 0.46041664, 0.74), (0.498, 0.3683333, 0.75), (0.498, 0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_035" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.598, 0.5525, 0.75), (0.598, 0.5525, 0.74), (0.498, 0.5525, 0.75), (0.598, 0.46041664, 0.75), (0.598, 0.46041664, 0.74), (0.498, 0.5525, 0.74), (0.498, 0.46041664, 0.75), (0.498, 0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_036" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, -0.46041664, 0.75), (0.698, -0.46041664, 0.74), (0.598, -0.46041664, 0.75), (0.698, -0.5525, 0.75), (0.698, -0.5525, 0.74), (0.598, -0.46041664, 0.74), (0.598, -0.5525, 0.75), (0.598, -0.5525, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_037" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, -0.3683333, 0.75), (0.698, -0.3683333, 0.74), (0.598, -0.3683333, 0.75), (0.698, -0.46041664, 0.75), (0.698, -0.46041664, 0.74), (0.598, -0.3683333, 0.74), (0.598, -0.46041664, 0.75), (0.598, -0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_038" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, -0.27625, 0.75), (0.698, -0.27625, 0.74), (0.598, -0.27625, 0.75), (0.698, -0.3683333, 0.75), (0.698, -0.3683333, 0.74), (0.598, -0.27625, 0.74), (0.598, -0.3683333, 0.75), (0.598, -0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_039" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, -0.18416665, 0.75), (0.698, -0.18416665, 0.74), (0.598, -0.18416665, 0.75), (0.698, -0.27624997, 0.75), (0.698, -0.27624997, 0.74), (0.598, -0.18416665, 0.74), (0.598, -0.27624997, 0.75), (0.598, -0.27624997, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_040" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, -0.09208333, 0.75), (0.698, -0.09208333, 0.74), (0.598, -0.09208333, 0.75), (0.698, -0.18416665, 0.75), (0.698, -0.18416665, 0.74), (0.598, -0.09208333, 0.74), (0.598, -0.18416665, 0.75), (0.598, -0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_041" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, 7.632783e-17, 0.75), (0.698, 7.632783e-17, 0.74), (0.598, 7.632783e-17, 0.75), (0.698, -0.09208333, 0.75), (0.698, -0.09208333, 0.74), (0.598, 7.632783e-17, 0.74), (0.598, -0.09208333, 0.75), (0.598, -0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_042" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, 0.09208333, 0.75), (0.698, 0.09208333, 0.74), (0.598, 0.09208333, 0.75), (0.698, 3.469447e-17, 0.75), (0.698, 3.469447e-17, 0.74), (0.598, 0.09208333, 0.74), (0.598, 3.469447e-17, 0.75), (0.598, 3.469447e-17, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_043" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, 0.18416665, 0.75), (0.698, 0.18416665, 0.74), (0.598, 0.18416665, 0.75), (0.698, 0.09208333, 0.75), (0.698, 0.09208333, 0.74), (0.598, 0.18416665, 0.74), (0.598, 0.09208333, 0.75), (0.598, 0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_044" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, 0.27625, 0.75), (0.698, 0.27625, 0.74), (0.598, 0.27625, 0.75), (0.698, 0.18416665, 0.75), (0.698, 0.18416665, 0.74), (0.598, 0.27625, 0.74), (0.598, 0.18416665, 0.75), (0.598, 0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_045" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, 0.3683333, 0.75), (0.698, 0.3683333, 0.74), (0.598, 0.3683333, 0.75), (0.698, 0.27625, 0.75), (0.698, 0.27625, 0.74), (0.598, 0.3683333, 0.74), (0.598, 0.27625, 0.75), (0.598, 0.27625, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_046" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, 0.46041664, 0.75), (0.698, 0.46041664, 0.74), (0.598, 0.46041664, 0.75), (0.698, 0.3683333, 0.75), (0.698, 0.3683333, 0.74), (0.598, 0.46041664, 0.74), (0.598, 0.3683333, 0.75), (0.598, 0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_047" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.698, 0.5525, 0.75), (0.698, 0.5525, 0.74), (0.598, 0.5525, 0.75), (0.698, 0.46041664, 0.75), (0.698, 0.46041664, 0.74), (0.598, 0.5525, 0.74), (0.598, 0.46041664, 0.75), (0.598, 0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_048" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, -0.46041664, 0.75), (0.798, -0.46041664, 0.74), (0.698, -0.46041664, 0.75), (0.798, -0.5525, 0.75), (0.798, -0.5525, 0.74), (0.698, -0.46041664, 0.74), (0.698, -0.5525, 0.75), (0.698, -0.5525, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_049" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, -0.3683333, 0.75), (0.798, -0.3683333, 0.74), (0.698, -0.3683333, 0.75), (0.798, -0.46041664, 0.75), (0.798, -0.46041664, 0.74), (0.698, -0.3683333, 0.74), (0.698, -0.46041664, 0.75), (0.698, -0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_050" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, -0.27625, 0.75), (0.798, -0.27625, 0.74), (0.698, -0.27625, 0.75), (0.798, -0.3683333, 0.75), (0.798, -0.3683333, 0.74), (0.698, -0.27625, 0.74), (0.698, -0.3683333, 0.75), (0.698, -0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_051" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, -0.18416665, 0.75), (0.798, -0.18416665, 0.74), (0.698, -0.18416665, 0.75), (0.798, -0.27624997, 0.75), (0.798, -0.27624997, 0.74), (0.698, -0.18416665, 0.74), (0.698, -0.27624997, 0.75), (0.698, -0.27624997, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_052" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, -0.09208333, 0.75), (0.798, -0.09208333, 0.74), (0.698, -0.09208333, 0.75), (0.798, -0.18416665, 0.75), (0.798, -0.18416665, 0.74), (0.698, -0.09208333, 0.74), (0.698, -0.18416665, 0.75), (0.698, -0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_053" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, 7.632783e-17, 0.75), (0.798, 7.632783e-17, 0.74), (0.698, 7.632783e-17, 0.75), (0.798, -0.09208333, 0.75), (0.798, -0.09208333, 0.74), (0.698, 7.632783e-17, 0.74), (0.698, -0.09208333, 0.75), (0.698, -0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_054" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, 0.09208333, 0.75), (0.798, 0.09208333, 0.74), (0.698, 0.09208333, 0.75), (0.798, 3.469447e-17, 0.75), (0.798, 3.469447e-17, 0.74), (0.698, 0.09208333, 0.74), (0.698, 3.469447e-17, 0.75), (0.698, 3.469447e-17, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_055" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, 0.18416665, 0.75), (0.798, 0.18416665, 0.74), (0.698, 0.18416665, 0.75), (0.798, 0.09208333, 0.75), (0.798, 0.09208333, 0.74), (0.698, 0.18416665, 0.74), (0.698, 0.09208333, 0.75), (0.698, 0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_056" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, 0.27625, 0.75), (0.798, 0.27625, 0.74), (0.698, 0.27625, 0.75), (0.798, 0.18416665, 0.75), (0.798, 0.18416665, 0.74), (0.698, 0.27625, 0.74), (0.698, 0.18416665, 0.75), (0.698, 0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_057" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, 0.3683333, 0.75), (0.798, 0.3683333, 0.74), (0.698, 0.3683333, 0.75), (0.798, 0.27625, 0.75), (0.798, 0.27625, 0.74), (0.698, 0.3683333, 0.74), (0.698, 0.27625, 0.75), (0.698, 0.27625, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_058" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, 0.46041664, 0.75), (0.798, 0.46041664, 0.74), (0.698, 0.46041664, 0.75), (0.798, 0.3683333, 0.75), (0.798, 0.3683333, 0.74), (0.698, 0.46041664, 0.74), (0.698, 0.3683333, 0.75), (0.698, 0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_059" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.798, 0.5525, 0.75), (0.798, 0.5525, 0.74), (0.698, 0.5525, 0.75), (0.798, 0.46041664, 0.75), (0.798, 0.46041664, 0.74), (0.698, 0.5525, 0.74), (0.698, 0.46041664, 0.75), (0.698, 0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_060" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, -0.46041664, 0.75), (0.898, -0.46041664, 0.74), (0.798, -0.46041664, 0.75), (0.898, -0.5525, 0.75), (0.898, -0.5525, 0.74), (0.798, -0.46041664, 0.74), (0.798, -0.5525, 0.75), (0.798, -0.5525, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_061" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, -0.3683333, 0.75), (0.898, -0.3683333, 0.74), (0.798, -0.3683333, 0.75), (0.898, -0.46041664, 0.75), (0.898, -0.46041664, 0.74), (0.798, -0.3683333, 0.74), (0.798, -0.46041664, 0.75), (0.798, -0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_062" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, -0.27625, 0.75), (0.898, -0.27625, 0.74), (0.798, -0.27625, 0.75), (0.898, -0.3683333, 0.75), (0.898, -0.3683333, 0.74), (0.798, -0.27625, 0.74), (0.798, -0.3683333, 0.75), (0.798, -0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_063" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, -0.18416665, 0.75), (0.898, -0.18416665, 0.74), (0.798, -0.18416665, 0.75), (0.898, -0.27624997, 0.75), (0.898, -0.27624997, 0.74), (0.798, -0.18416665, 0.74), (0.798, -0.27624997, 0.75), (0.798, -0.27624997, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_064" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, -0.09208333, 0.75), (0.898, -0.09208333, 0.74), (0.798, -0.09208333, 0.75), (0.898, -0.18416665, 0.75), (0.898, -0.18416665, 0.74), (0.798, -0.09208333, 0.74), (0.798, -0.18416665, 0.75), (0.798, -0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_065" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, 7.632783e-17, 0.75), (0.898, 7.632783e-17, 0.74), (0.798, 7.632783e-17, 0.75), (0.898, -0.09208333, 0.75), (0.898, -0.09208333, 0.74), (0.798, 7.632783e-17, 0.74), (0.798, -0.09208333, 0.75), (0.798, -0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_066" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, 0.09208333, 0.75), (0.898, 0.09208333, 0.74), (0.798, 0.09208333, 0.75), (0.898, 3.469447e-17, 0.75), (0.898, 3.469447e-17, 0.74), (0.798, 0.09208333, 0.74), (0.798, 3.469447e-17, 0.75), (0.798, 3.469447e-17, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_067" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, 0.18416665, 0.75), (0.898, 0.18416665, 0.74), (0.798, 0.18416665, 0.75), (0.898, 0.09208333, 0.75), (0.898, 0.09208333, 0.74), (0.798, 0.18416665, 0.74), (0.798, 0.09208333, 0.75), (0.798, 0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_068" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, 0.27625, 0.75), (0.898, 0.27625, 0.74), (0.798, 0.27625, 0.75), (0.898, 0.18416665, 0.75), (0.898, 0.18416665, 0.74), (0.798, 0.27625, 0.74), (0.798, 0.18416665, 0.75), (0.798, 0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_069" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, 0.3683333, 0.75), (0.898, 0.3683333, 0.74), (0.798, 0.3683333, 0.75), (0.898, 0.27625, 0.75), (0.898, 0.27625, 0.74), (0.798, 0.3683333, 0.74), (0.798, 0.27625, 0.75), (0.798, 0.27625, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_070" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, 0.46041664, 0.75), (0.898, 0.46041664, 0.74), (0.798, 0.46041664, 0.75), (0.898, 0.3683333, 0.75), (0.898, 0.3683333, 0.74), (0.798, 0.46041664, 0.74), (0.798, 0.3683333, 0.75), (0.798, 0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_071" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.898, 0.5525, 0.75), (0.898, 0.5525, 0.74), (0.798, 0.5525, 0.75), (0.898, 0.46041664, 0.75), (0.898, 0.46041664, 0.74), (0.798, 0.5525, 0.74), (0.798, 0.46041664, 0.75), (0.798, 0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_072" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, -0.46041664, 0.75), (0.998, -0.46041664, 0.74), (0.898, -0.46041664, 0.75), (0.998, -0.5525, 0.75), (0.998, -0.5525, 0.74), (0.898, -0.46041664, 0.74), (0.898, -0.5525, 0.75), (0.898, -0.5525, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_073" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, -0.3683333, 0.75), (0.998, -0.3683333, 0.74), (0.898, -0.3683333, 0.75), (0.998, -0.46041664, 0.75), (0.998, -0.46041664, 0.74), (0.898, -0.3683333, 0.74), (0.898, -0.46041664, 0.75), (0.898, -0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_074" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, -0.27625, 0.75), (0.998, -0.27625, 0.74), (0.898, -0.27625, 0.75), (0.998, -0.3683333, 0.75), (0.998, -0.3683333, 0.74), (0.898, -0.27625, 0.74), (0.898, -0.3683333, 0.75), (0.898, -0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_075" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, -0.18416665, 0.75), (0.998, -0.18416665, 0.74), (0.898, -0.18416665, 0.75), (0.998, -0.27624997, 0.75), (0.998, -0.27624997, 0.74), (0.898, -0.18416665, 0.74), (0.898, -0.27624997, 0.75), (0.898, -0.27624997, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_076" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, -0.09208333, 0.75), (0.998, -0.09208333, 0.74), (0.898, -0.09208333, 0.75), (0.998, -0.18416665, 0.75), (0.998, -0.18416665, 0.74), (0.898, -0.09208333, 0.74), (0.898, -0.18416665, 0.75), (0.898, -0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_077" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, 7.632783e-17, 0.75), (0.998, 7.632783e-17, 0.74), (0.898, 7.632783e-17, 0.75), (0.998, -0.09208333, 0.75), (0.998, -0.09208333, 0.74), (0.898, 7.632783e-17, 0.74), (0.898, -0.09208333, 0.75), (0.898, -0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_078" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, 0.09208333, 0.75), (0.998, 0.09208333, 0.74), (0.898, 0.09208333, 0.75), (0.998, 3.469447e-17, 0.75), (0.998, 3.469447e-17, 0.74), (0.898, 0.09208333, 0.74), (0.898, 3.469447e-17, 0.75), (0.898, 3.469447e-17, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_079" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, 0.18416665, 0.75), (0.998, 0.18416665, 0.74), (0.898, 0.18416665, 0.75), (0.998, 0.09208333, 0.75), (0.998, 0.09208333, 0.74), (0.898, 0.18416665, 0.74), (0.898, 0.09208333, 0.75), (0.898, 0.09208333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_080" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, 0.27625, 0.75), (0.998, 0.27625, 0.74), (0.898, 0.27625, 0.75), (0.998, 0.18416665, 0.75), (0.998, 0.18416665, 0.74), (0.898, 0.27625, 0.74), (0.898, 0.18416665, 0.75), (0.898, 0.18416665, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_081" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, 0.3683333, 0.75), (0.998, 0.3683333, 0.74), (0.898, 0.3683333, 0.75), (0.998, 0.27625, 0.75), (0.998, 0.27625, 0.74), (0.898, 0.3683333, 0.74), (0.898, 0.27625, 0.75), (0.898, 0.27625, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_082" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, 0.46041664, 0.75), (0.998, 0.46041664, 0.74), (0.898, 0.46041664, 0.75), (0.998, 0.3683333, 0.75), (0.998, 0.3683333, 0.74), (0.898, 0.46041664, 0.74), (0.898, 0.3683333, 0.75), (0.898, 0.3683333, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+
+                def Mesh "hull_083" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+                )
+                {
+                    int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+                    int[] faceVertexIndices = [0, 1, 5, 0, 5, 2, 0, 2, 6, 0, 6, 3, 0, 3, 4, 0, 4, 1, 1, 4, 7, 1, 7, 5, 2, 5, 7, 2, 7, 6, 3, 6, 7, 3, 7, 4]
+                    uniform token physics:approximation = "convexHull"
+                    point3f[] points = [(0.998, 0.5525, 0.75), (0.998, 0.5525, 0.74), (0.898, 0.5525, 0.75), (0.998, 0.46041664, 0.75), (0.998, 0.46041664, 0.74), (0.898, 0.5525, 0.74), (0.898, 0.46041664, 0.75), (0.898, 0.46041664, 0.74)]
+                    uniform token purpose = "guide"
+                    uniform token subdivisionScheme = "none"
+                }
+            }
+
+            # The two side-wall visuals are zero-thickness planes at y = +/-0.625 m,
+            # spanning x = [-0.05, 1.05] m and z = [0.25, 1.75] m. Represent each
+            # with a 10 mm collision cube placed on the outside of the workspace;
+            # the inward-facing cube surface therefore matches the visual plane exactly.
+            def Cube "Plane_01_collision" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                double size = 1
+                float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+                bool physics:collisionEnabled = 1
+                uniform token purpose = "guide"
+                float3 xformOp:scale = (1.1, 0.01, 1.5)
+                double3 xformOp:translate = (0.5, 0.63, 1.0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "Plane_02_collision" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                double size = 1
+                float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+                bool physics:collisionEnabled = 1
+                uniform token purpose = "guide"
+                float3 xformOp:scale = (1.1, 0.01, 1.5)
+                double3 xformOp:translate = (0.5, -0.63, 1.0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+    }
+}

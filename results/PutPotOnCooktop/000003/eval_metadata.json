@@ -1,0 +1,12 @@
+{
+  "success_rate": 0.98,
+  "q_score": 0.98,
+  "model_path": null,
+  "assets_instance_paths": {
+    "pot": "objects/Pot_eval/cooking_pot_000003",
+    "cooktop": "objects/Cooktop_eval/induction_cooktop_000003"
+  },
+  "timeout_steps": 540,
+  "n_action_steps": 1,
+  "n_episodes": 50
+}

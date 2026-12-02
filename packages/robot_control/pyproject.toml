@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77,<82"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "simscale-control"
+version = "0.1.0"
+description = "Minimal i2rt reference for YAM dynamics alignment and simulation teleoperation"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-i2rt", "NOTICE"]
+dependencies = ["i2rt", "numpy==2.2.6", "simscale-teleop"]
+
+[project.scripts]
+simscale-control = "simscale_control.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["simscale_control*"]
+
+[tool.setuptools.package-data]
+simscale_control = ["models/*.xml", "models/assets/*.stl", "*.json"]
+
+[tool.uv]
+python-preference = "only-managed"
+# The pinned ruckig release uses the pre-0.10 scikit-build configuration keys.
+build-constraint-dependencies = ["scikit-build-core>=0.9,<0.10"]
+
+[tool.uv.sources]
+simscale-teleop = { path = "../simscale_teleop", editable = true }
+i2rt = { git = "https://github.com/i2rt-robotics/i2rt.git", rev = "7809b5b17227162d265f922e2e10598c0e214322" }

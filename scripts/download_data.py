@@ -1,108 +1,100 @@
-"""Download YAMLab datasets (assets, demos, generated LeRobot data) from the Hub.
+"""Download the published SimScale demonstrations and assets from Hugging Face.
 
-Everything lives in one Hugging Face dataset, ``yamlab/yamlab_datasets``, laid out as::
-
-    HDRIs/indoor/{train,eval}/              # DR lighting maps (shared across tasks)
-    materials/{train,eval}/<category>/      # DR materials (shared across tasks)
-    tasks_data/<Task>/
-        objects/                             # USD object instances
-        teleop/                              # raw teleoperation demos (HDF5)
-        annotated/                           # MimicGen-annotated demos (HDF5)
-        lerobot_mimic/                       # generated LeRobot v2.0 dataset
-        lerobot_mimic_domain_randomization/  # generated LeRobot v2.0 dataset (DR variant)
-
-This resolves the repo paths for a selection and fetches them with
-``huggingface_hub.snapshot_download`` (folder-aware, resumable, dedup-cached).
+Task files live under ``tasks_data/<task>/<source>/<part>``.
 
 Examples:
-    python scripts/download_data.py --all
-    python scripts/download_data.py --domain_randomization
-    python scripts/download_data.py --task PutPotOnCooktop
-    python scripts/download_data.py --task PutPotOnCooktop --parts lerobot,objects
-    python scripts/download_data.py --task HangMugOnTree --parts teleop --local-dir ./data
+
+    uv run scripts/download_data.py --task HangMugOnTree --source human_source --demo mug_teacup_000000.hdf5
+    uv run scripts/download_data.py --task PutChargerInDrawer --source human_source --parts objects,teleop
+    uv run scripts/download_data.py --task PutPotOnCooktop --parts lerobot,objects
+    uv run scripts/download_data.py --domain_randomization
 """
 
 import argparse
 
-REPO = "yamlab/yamlab_datasets"
+from pathlib import Path
 
-# Logical part name -> subfolder under tasks_data/<task>/
-PARTS = {
-    "objects":    "objects",
-    "teleop":     "teleop",
-    "annotated":  "annotated",
-    "lerobot":    "lerobot_mimic",
-    "lerobot_dr": "lerobot_mimic_domain_randomization",
-}
-# Parts each task actually publishes.
-TASKS = {
-    "PutPotOnCooktop": ["objects", "teleop", "annotated", "lerobot", "lerobot_dr"],
-    "HangMugOnTree":   ["objects", "teleop", "annotated", "lerobot"],
-}
-# Shared (cross-task) assets: name -> top-level folder.
-SHARED = {"hdris": "HDRIs", "materials": "materials"}
+from simscale.datasets.hub import PARTS, REPO, SHARED, SOURCES, TASKS, download_demo, resolve_task_folders
 
 
-def build_patterns(tasks, parts, shared):
-    """Build ``snapshot_download`` allow-patterns for the requested selection."""
-    pats = []
-    for t in tasks:
-        avail = TASKS[t]
-        for p in (parts or avail):
-            if p not in PARTS:
-                raise SystemExit(f"unknown part '{p}'; choices: {list(PARTS)}")
-            if p not in avail:
-                print(f"[skip] task '{t}' has no part '{p}'")
-                continue
-            pats.append(f"tasks_data/{t}/{PARTS[p]}/**")
-    for s in sorted(shared):
-        pats.append(f"{SHARED[s]}/**")
-    return pats
+def build_patterns(tasks, parts, shared, sources=SOURCES):
+    """Return Hub allow-patterns for the selected published folders."""
+    unknown_parts = set(parts or ()) - PARTS.keys()
+    if unknown_parts:
+        raise ValueError(f"Unknown parts: {sorted(unknown_parts)}; choices: {list(PARTS)}")
+    patterns = []
+    for folder in tasks:
+        for source in sources:
+            for part in (parts or PARTS):
+                patterns.append(f"tasks_data/{folder}/{source}/{PARTS[part]}/**")
+    for item in sorted(shared):
+        patterns.append(f"{SHARED[item]}/**")
+    return list(dict.fromkeys(patterns))
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Download YAMLab datasets from the Hugging Face Hub.")
-    ap.add_argument("--all", action="store_true", help="Download the entire dataset.")
-    ap.add_argument("--task", action="append", default=[], choices=list(TASKS),
-                    help="Task to download (repeatable). Defaults to all of that task's parts.")
-    ap.add_argument("--parts", default=None,
-                    help=f"Comma-separated subset of {list(PARTS)} (applies to --task selections).")
-    ap.add_argument("--domain_randomization", action="store_true",
-                    help="Download the domain-randomization assets (HDRIs + materials).")
-    ap.add_argument("--hdris", action="store_true", help="Download the HDRI lighting maps only.")
-    ap.add_argument("--materials", action="store_true", help="Download the DR materials only.")
-    ap.add_argument("--repo", default=REPO, help=f"Dataset repo id (default: {REPO}).")
-    ap.add_argument("--local-dir", default="./yamlab_datasets", help="Local download directory.")
-    args = ap.parse_args()
-
-    from huggingface_hub import snapshot_download
+    """Download the selected task recordings, dataset partitions or shared appearance assets."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--all", action="store_true", help="Download the entire dataset.")
+    parser.add_argument("--task", action="append", choices=list(TASKS), default=[],
+                        help="Task to download; repeat for multiple tasks.")
+    parser.add_argument("--source", action="append", choices=SOURCES, default=[],
+                        help="Source to download; repeat for both (default: both).")
+    parser.add_argument("--parts", help=f"Comma-separated subset of {list(PARTS)}.")
+    parser.add_argument("--domain_randomization", action="store_true",
+                        help="Include shared HDRIs and materials.")
+    parser.add_argument("--hdris", action="store_true", help="Include shared HDRIs.")
+    parser.add_argument("--materials", action="store_true", help="Include shared materials.")
+    parser.add_argument("--demo", metavar="FILENAME", help="One teleop HDF5, its objects and its published annotation.")
+    parser.add_argument("--revision", default="main", help="Dataset branch, tag or commit SHA.")
+    parser.add_argument("--repo", default=REPO, help=f"Dataset repo ID (default: {REPO}).")
+    parser.add_argument("--local-dir", default="./simscale_datasets",
+                        help="Destination for all downloads (default: ./simscale_datasets).")
+    args = parser.parse_args()
 
     shared = set()
-    if args.domain_randomization:
-        shared |= {"hdris", "materials"}
-    if args.hdris:
+    if args.domain_randomization or args.hdris:
         shared.add("hdris")
-    if args.materials:
+    if args.domain_randomization or args.materials:
         shared.add("materials")
-    parts = [p.strip() for p in args.parts.split(",")] if args.parts else None
+    parts = [part.strip() for part in args.parts.split(",")] if args.parts else None
+    if parts is not None and (not parts or any(not part for part in parts)):
+        parser.error("--parts requires one or more comma-separated part names")
+    if args.all and (args.task or args.source or args.parts or shared or args.demo):
+        parser.error("--all cannot be combined with dataset selectors")
+    if args.demo:
+        if len(args.task) != 1 or len(args.source) != 1 or parts or shared:
+            parser.error("--demo requires exactly one --task and --source and selects its own parts")
+        try:
+            path = download_demo(args.task[0], args.source[0], args.demo,
+                                 Path(args.local_dir),
+                                 repo_id=args.repo, revision=args.revision)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print(f"Recording: {path}")
+        return
+    if (parts or args.source) and not args.task:
+        parser.error("--parts and --source require --task")
+    if not args.all and not args.task and not shared:
+        parser.error("nothing selected: pass --all, --task, or a shared asset option")
+    from huggingface_hub import HfApi, snapshot_download
 
-    if args.all:
-        patterns = None
-    else:
-        if not args.task and not shared:
-            ap.error("nothing selected: pass --all, --domain_randomization/--hdris/--materials, and/or --task NAME")
-        patterns = build_patterns(args.task, parts, shared)
-        print("include patterns:")
-        for p in patterns:
-            print("  ", p)
+    revision, folders = args.revision, {}
+    try:
+        if args.task:
+            revision, folders = resolve_task_folders(
+                HfApi(), args.task, repo_id=args.repo, revision=revision
+            )
+        patterns = None if args.all else build_patterns(
+            folders.values(), parts, shared, args.source or SOURCES
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
 
-    path = snapshot_download(
-        repo_id=args.repo,
-        repo_type="dataset",
-        local_dir=args.local_dir,
-        allow_patterns=patterns,
-    )
-    print(f"\nDownloaded to: {path}")
+    path = snapshot_download(repo_id=args.repo, repo_type="dataset",
+                             local_dir=args.local_dir, revision=revision,
+                             allow_patterns=patterns)
+    print(f"Downloaded to: {path}")
 
 
 if __name__ == "__main__":

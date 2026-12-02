@@ -1,0 +1,101 @@
+[build-system]
+requires = ["setuptools>=77,<82", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "simscale"
+version = "0.1.0"
+description = "Bimanual manipulation environments and demonstration tools for Isaac Lab"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Tianyuan Dai" }]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "simscale-teleop",
+    "isaaclab[isaacsim,mimic,ovrtx]",
+    "lerobot",
+    "robomimic",
+    "datasets==5.0.0",
+    "jsonlines",
+    "draccus",
+    "av",
+    "portal",
+    "PyYAML",
+    "h5py",
+    "huggingface-hub>=1",
+    # This release fails on the unsized iterator used by Hub snapshot downloads.
+    "tqdm!=4.70.0",
+]
+
+[project.optional-dependencies]
+joylo = ["joylo"]
+newton-cameras = ["newton[sim]>=1.9.0.dev0", "warp-optix==0.3.1", "pyoptix==9.1.1"]
+
+[dependency-groups]
+newton-base = ["newton[sim]==1.6.1"]
+
+[tool.setuptools.packages.find]
+include = ["simscale", "simscale.*"]
+
+[tool.setuptools.package-data]
+simscale = [
+    "configs/*.yaml", "configs/**/*.yaml", "robot/**/*.usd", "robot/**/*.usda",
+    "robot/**/*.png", "robot/**/*.json", "robot/**/*.yaml", "robot/**/*.stl",
+    "evaluation/programs/data/*.npz",
+]
+
+[tool.uv]
+required-version = ">=0.12.21"
+# The Hub CLI uses Click's Context with Typer. Typer 0.26 vendored Click,
+# which makes a successful download exit with a different exception type.
+constraint-dependencies = ["typer<0.26"]
+python-preference = "only-managed"
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+default-groups = ["newton-base"]
+index-strategy = "unsafe-best-match"
+prerelease = "allow"
+conflicts = [[{ group = "newton-base" }, { extra = "newton-cameras" }]]
+# Isaac Sim's dependency bounds predate the Isaac Lab 3 runtime. These follow
+# Isaac Lab v3.0.0's wheel_builder/uv-overrides.txt, with Newton selected by group.
+override-dependencies = [
+    "numpy>=2", "mujoco~=3.12.0", "mujoco-warp~=3.12.0",
+    { package = { name = "isaaclab" }, dependencies = ["newton[sim]>=1.6.1"] },
+    { package = { name = "isaacsim-core" }, dependencies = ["newton[sim]>=1.6.1"] },
+    "newton-usd-schemas>=0.5.0",
+    "usd-exchange==3.0.1", "usd-optimize~=1.3.1",
+    "torch==2.11.0", "torchvision==0.26.0", "fsspec>=2026.6.0",
+    "packaging>=20,<27", "urllib3>=2.8.0",
+    # SimScale uses the LeRobot dataset writer; its old Gym training pin is
+    # incompatible with Isaac Lab. The writer does not depend on that Gym API.
+    { package = { name = "lerobot" }, dependencies = ["gymnasium>=1.2.0"] },
+]
+
+[tool.uv.sources]
+isaaclab = { git = "https://github.com/isaac-sim/IsaacLab.git", rev = "e3f7d9ff1f5d7f8280de3ece9000b7117f66bcf4", subdirectory = "tools/wheel_builder" }
+lerobot = { git = "https://github.com/RogerDAI1217/lerobot.git", rev = "67031e92657f67c0e885fdde4cb0871adb71a302" }
+robomimic = { git = "https://github.com/ARISE-Initiative/robomimic.git", rev = "v0.4.0" }
+newton = { git = "https://github.com/newton-physics/newton.git", rev = "d31603ff5e8389d1d6b2a5daef6ea2cb074c26ff", extra = "newton-cameras" }
+joylo = { path = "packages/joylo", editable = true }
+simscale-teleop = { path = "packages/simscale_teleop", editable = true }
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+omniverseclient = { index = "pypi-public" }
+ovrtx = { index = "pypi-public" }
+ovstage = { index = "pypi-public" }
+
+[[tool.uv.index]]
+name = "nvidia"
+url = "https://pypi.nvidia.com"
+
+[[tool.uv.index]]
+name = "pypi-public"
+url = "https://pypi.org/simple"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.extra-build-variables]
+egl-probe = { CMAKE_POLICY_VERSION_MINIMUM = "3.5" }

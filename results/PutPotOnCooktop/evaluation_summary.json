@@ -1,0 +1,40 @@
+{
+  "n_total_episodes": 150,
+  "global_success_rate": 0.9733333333333334,
+  "global_q_score": 0.9733333333333333,
+  "model_path": null,
+  "timeout_steps": 540,
+  "n_action_steps": 1,
+  "results": [
+    {
+      "timestamp": "2026-12-01T00:25:34Z",
+      "assets_instance_paths": {
+        "pot": "objects/Pot_eval/cooking_pot_000000",
+        "cooktop": "objects/Cooktop_eval/induction_cooktop_000000"
+      },
+      "success_rate": 0.98,
+      "q_score": 0.98,
+      "n_episodes": 50
+    },
+    {
+      "timestamp": "2026-12-01T00:27:53Z",
+      "assets_instance_paths": {
+        "pot": "objects/Pot_eval/cooking_pot_000003",
+        "cooktop": "objects/Cooktop_eval/induction_cooktop_000003"
+      },
+      "success_rate": 0.98,
+      "q_score": 0.98,
+      "n_episodes": 50
+    },
+    {
+      "timestamp": "2026-12-01T00:30:12Z",
+      "assets_instance_paths": {
+        "pot": "objects/Pot_eval/cooking_pot_000004",
+        "cooktop": "objects/Cooktop_eval/induction_cooktop_000004"
+      },
+      "success_rate": 0.96,
+      "q_score": 0.96,
+      "n_episodes": 50
+    }
+  ]
+}

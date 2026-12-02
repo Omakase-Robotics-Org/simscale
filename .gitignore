@@ -4,3 +4,20 @@ __pycache__/
 *.bak
 .DS_Store
 recorded_data/
+
+.venvs/
+.venv/
+.venv-newton-cameras/
+deps/
+.pytest_cache/
+dist/
+build/
+
+# Local experiment outputs and downloaded benchmark dependencies.
+/benchmark_runs/
+/eval_results/
+/results/*/
+
+# Public dataset download locations used by the CLI and quickstart.
+/data/
+/simscale_datasets/

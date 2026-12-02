@@ -1,0 +1,146 @@
+# HangMugOnTree: pick up a mug, hand it to the right arm, and hang it on a tree.
+# Task settings override configs/defaults.yaml; robot settings override robot/yam.yaml.
+
+# Gymnasium IDs served by this file. Use variants for ID-specific settings.
+env_names:
+  - HangMugOnTree-v0
+  - HangMugOnTree-Mimic-v0
+
+# Mug controller gains apply in every mode. Simulated arm gravity is disabled.
+robot:
+  physics:
+    disable_gravity: true
+  # Mug controller gains fitted from arm motion recordings.
+  arms:
+    left:
+      controller:
+        joint1: {stiffness: 48.0, damping: 3.75}
+        joint2: {stiffness: 68.0, damping: 3.5}
+        joint3: {stiffness: 72.5, damping: 4.5}
+        joint4: {stiffness: 37.0, damping: 1.25}
+        joint5: {stiffness: 6.75, damping: 1.25}
+        joint6: {stiffness: 14.0, damping: 2.5}
+    right:
+      controller:
+        joint1: {stiffness: 53.0, damping: 4.25}
+        joint2: {stiffness: 73.5, damping: 4.0}
+        joint3: {stiffness: 85.0, damping: 4.75}
+        joint4: {stiffness: 38.5, damping: 1.25}
+        joint5: {stiffness: 6.5, damping: 1.25}
+        joint6: {stiffness: 10.0, damping: 1.75}
+
+# Thin handles use 120 Hz physics and sweep CCD on both objects.
+sim:
+  dt: 0.00833333333333
+  decimation: 4
+
+# ---- Objects ---------------------------------------------------------
+# Region size includes the object's footprint; orientation range is ± yaw.
+objects:
+  mug:
+    category: Mug
+    mass: 0.08                             # 80 g
+    asset: null
+    enable_ccd: true                       # all rigid bodies under the mug asset use sweep CCD
+    randomization:
+      region_size: [0.32, 0.45]            # XY region in meters
+      orientation_range_deg: 45            # ± yaw in degrees
+  mug_tree:
+    category: MugTree
+    mass: 5.0
+    asset: null
+    enable_ccd: true                       # all rigid bodies under the mug-tree asset use sweep CCD
+    randomization:
+      region_size: [0.30, 0.30]
+      orientation_range_deg: 17.5
+
+# ---- Grasp detection -------------------------------------------------
+# Both arms detect mug contact. Grasp thresholds come from robot/yam.yaml.
+grasp_detect:
+  left_arm: [mug]
+  right_arm: [mug]
+
+# ---- Runtime kwargs forwarded to the task-env constructor -----------
+kwargs:
+  gripper_grasp_clamp_extra: 0.0075
+success:
+  pick_lift_threshold_m: 0.05
+  pick_required_consecutive_steps: 8
+  handover_lift_threshold_m: 0.05
+  handover_required_consecutive_steps: 8
+  hang_min_height_m: 0.05
+  hang_min_xy_tolerance_m: 0.10
+  hang_required_consecutive_steps: 30
+  hang_stability_threshold_m: 0.03
+modes:
+  evaluation:
+    success:
+      handover_required_consecutive_steps: 30
+  mimicgen:
+    robot:
+      controller_randomization:
+        enabled: true
+        # Scale ranges inherit from robot/yam.yaml.
+  teleoperation:
+    kwargs:
+      # Gates the operator's stage-success cue; only meaningful in teleop.
+      check_gripper_release_for_hang: true
+    # Optional spawn sequence for teleoperation and source warm-up replay.
+    # Advances one step per successful save, stays on discard. pos_fraction/
+    # rot_fraction are 0..1 across each object's effective randomization range
+    # (0.5 = box center; rot 0.5 = default yaw). Both objects stay centered;
+    # the mug sweeps three yaw values to diversify the approach and handle grasp.
+    pose_schedule:
+      mug:
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.16667}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.83333}}
+      mug_tree:
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+
+# ---- Grasp assist ----------------------------------------------------
+# Left-finger friction rises after a stable mug grasp, stays high through
+# handover, and returns to the robot baseline before left-gripper release.
+# Switch mechanism to fixed_joint to attach the mug while held.
+grasp_assist:
+  left:
+    mechanism: friction
+    # mechanism: fixed_joint
+    arm: left_arm
+    target:
+      object: mug
+    grasp_delay_s: 0.3                 # seconds of continuous grasp before assist
+    friction:
+      high: 100.0                      # fingertip friction while held
+    fixed_joint:
+      joint_type: fixed
+      disable_pair_collision: true
+
+# ---- MimicGen subtask signals ---------------------------------------
+# Motion signals use link_6 and are evaluated only after the preceding phase
+# has latched. A 30-frame window is 1 s at the 30 Hz source control rate.
+mimic_signals:
+  right_handover_motion_started_delta_m: 0.04   # Euclidean right link_6 displacement after mug lift
+  right_handover_motion_started_window_frames: 30
+  right_retreat_started_delta_m: 0.02           # Euclidean right link_6 displacement after handover
+  right_retreat_started_window_frames: 30
+  left_tree_motion_started_delta_m: 0.02        # Euclidean left link_6 displacement after right retreat
+  left_tree_motion_started_window_frames: 30
+  right_motion_started_delta_m: 0.01            # forward (+X) right link_6 displacement toward tree
+  right_motion_started_window_frames: 30
+  post_hang_arm_away_delay: 15                  # steps (0.5 s)
+
+# Example: variant settings apply only to the named Gymnasium ID.
+# Add the ID to env_names before enabling this block.
+#
+# variants:
+#   HangMugOnTree-v1:
+#     grasp_assist:
+#       left:
+#         friction:
+#           high: 60.0
+#     mimic_signals:
+#       right_handover_motion_started_delta_m: 0.03
+#       right_motion_started_delta_m: 0.06

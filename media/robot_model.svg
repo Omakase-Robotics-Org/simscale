@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="302" viewBox="0 0 640 302" role="img" aria-labelledby="title desc">
+  <title id="title">YAM robot classes and components</title>
+  <desc id="desc">YamRobot inherits from BimanualRobot, which inherits from Robot. A YamRobot has a left arm and a right arm. Each arm has a parallel-jaw gripper with two fingers.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #242a2d; }
+    .heading { font-family: Georgia, "Times New Roman", serif; font-size: 20px; }
+    .label { font-size: 16px; }
+    .note { font-size: 14px; fill: #434e53; }
+    .box { fill: #fff; stroke: #849096; }
+    .yam { fill: #edf2f3; stroke: #849096; }
+  </style>
+  <defs>
+    <marker id="parent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L9 5 L1 9 Z" fill="white" stroke="#52666f" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="640" height="302" fill="white"/>
+  <text x="22" y="33" class="heading">Class inheritance</text>
+  <text x="310" y="33" class="heading">YAM runtime model</text>
+
+  <rect x="22.5" y="55.5" width="220" height="46" class="box"/>
+  <rect x="22.5" y="143.5" width="220" height="46" class="box"/>
+  <rect x="22.5" y="231.5" width="220" height="46" class="yam"/>
+  <g text-anchor="middle" class="label">
+    <text x="133" y="84">Robot</text>
+    <text x="133" y="172">BimanualRobot</text>
+    <text x="133" y="260">YamRobot</text>
+  </g>
+  <g fill="none" stroke="#52666f" stroke-width="1.3" marker-end="url(#parent)">
+    <path d="M133 143 V104"/>
+    <path d="M133 231 V192"/>
+  </g>
+
+  <rect x="310.5" y="55.5" width="307" height="222" class="yam"/>
+  <text x="325" y="83" class="label">YamRobot</text>
+  <rect x="326.5" y="100.5" width="275" height="161" class="box"/>
+  <text x="341" y="126" class="label">Arm × 2</text>
+  <text x="586" y="126" text-anchor="end" class="note">Left and right</text>
+  <rect x="342.5" y="143.5" width="243" height="102" class="box"/>
+  <text x="357" y="170" class="label">Gripper</text>
+  <text x="570" y="170" text-anchor="end" class="note">Parallel-jaw</text>
+  <rect x="358.5" y="187.5" width="211" height="42" class="box"/>
+  <text x="373" y="214" class="label">Finger × 2</text>
+</svg>

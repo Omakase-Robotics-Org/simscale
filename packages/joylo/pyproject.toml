@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77,<82"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "joylo"
+version = "0.1.0"
+description = "JoyLo teleoperation for YAM bimanual robot control"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "simscale-teleop",
+    "numpy",
+    "pyyaml",
+    "dynamixel-sdk",
+    "joycon-python",
+    "portal",
+    "tyro",
+    "pyglm",
+    "hid",
+    "typing-extensions>=4.15.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["joylo", "joylo.*"]
+
+[tool.uv]
+python-preference = "only-managed"
+
+[tool.uv.sources]
+simscale-teleop = { path = "../simscale_teleop", editable = true }

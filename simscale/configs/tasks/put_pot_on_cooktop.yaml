@@ -1,0 +1,108 @@
+# PutPotOnCooktop: pick up a pot with both arms and place it on a cooktop.
+# Task settings override configs/defaults.yaml.
+
+# Gymnasium IDs served by this file. Use variants for ID-specific settings.
+env_names:
+  - PutPotOnCooktop-v0
+  - PutPotOnCooktop-Mimic-v0
+
+# Pot handles can contact the fingers beyond the nominal pad keypoint.
+robot:
+  grasp:
+    check_pad: false
+
+# ---- Objects ---------------------------------------------------------
+# Object names are scene roles. Region size includes the object's footprint;
+# orientation range is ± yaw in degrees. --asset selects an instance at launch.
+objects:
+  pot:
+    category: Pot
+    mass: 1.5
+    asset: null
+    randomization:
+      region_size: [0.38, 0.50]            # XY region in meters
+      orientation_range_deg: 37.5          # ± yaw in degrees
+  cooktop:
+    category: Cooktop
+    mass: 5.0
+    asset: null
+    randomization:
+      region_size: [0.40, 0.30]
+      orientation_range_deg: 5
+
+# ---- Grasp detection -------------------------------------------------
+# Both arms detect contact with the pot. Thresholds come from robot/yam.yaml.
+grasp_detect:
+  left_arm: [pot]
+  right_arm: [pot]
+
+# ---- Runtime kwargs forwarded to the task-env constructor -----------
+kwargs:
+  gripper_grasp_clamp_extra: 0.0075
+modes:
+  mimicgen:
+    kwargs:
+      # Independently perturb each arm joint around its default reset pose.
+      init_joint_pos_randomization: 0.017453292519943295  # +/- 1 degree (radians)
+  teleoperation:
+    kwargs:
+      pick_by_two_hands: true                # require both arms for the pick
+      check_gripper_release_for_ontop: true  # require gripper release for stage 2
+    # Collect at three pot yaw angles. Fractions span the configured range;
+    # 0.5 is its center. Saving advances the schedule; discarding repeats a pose.
+    pose_schedule:
+      pot:
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.125}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.875}}
+      cooktop:
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+        - {pos_fraction: [0.5, 0.5], rot_fraction: {yaw: 0.5}}
+
+# ---- Stage-success thresholds ---------------------------------------
+success:
+  pick_lift_threshold_m: 0.05              # pot lift above initial resting height
+  pick_required_consecutive_steps: 8
+  ontop_height_tolerance_m: 0.02           # +/- about expected resting height
+  ontop_orientation_tolerance_rad: 0.2     # pot within this of upright
+  ontop_required_consecutive_steps_teleop: 8
+  ontop_required_consecutive_steps_eval: 30
+# Note: XY alignment tolerance is computed at runtime from asset sizes.
+
+# ---- MimicGen source-motion signals --------------------------------
+mimic_signals:
+  # End the pot-relative pick phase only once the complete pot has cleared the
+  # cooktop: compare the pot's asset-bounds bottom with the cooktop's bounds top.
+  pot_ready_bottom_clearance_m: 0.05
+  # Detect the first purposeful right-arm approach after the left grasp has
+  # latched. The rolling history is re-seeded when that gate opens, so any
+  # reset/idle motion before the left grasp cannot trigger this signal.
+  right_motion_started_window_frames: 30   # steps (1 s at 30 Hz)
+  right_motion_started_delta_m: 0.04       # direction-independent right link_6 displacement
+  # Once the pot is above the cooktop and neither arm is grasping it, retain
+  # exactly 1.0 s of the demonstrated cooktop-relative arm retreat before both
+  # arms return to their exact final demonstrated joint vectors.
+  post_release_replay_steps: 30             # steps (1.0 s at 30 Hz)
+
+# Example: task-specific material categories and light range.
+# Uncomment to override the shared domain-randomization settings.
+#
+# domain_randomization:
+#   materials:
+#     num_variants_per_material: 4               # more texture variants for this task
+#     per_object:
+#       pot: {include: [Wood, Plastics]}       # picked object: wood/plastic only
+#       cooktop: {include: all, exclude: [Metals]} # base object: any category except metals
+#   lighting:
+#     dome_intensity_range: [400.0, 900.0]       # narrower light range than the global default
+
+# Example: variant settings apply only to the named Gymnasium ID.
+# Add the ID to env_names before enabling this block.
+#
+# variants:
+#   PutPotOnCooktop-v1:
+#     kwargs:
+#       pick_by_two_hands: false
+#     success:
+#       pick_required_consecutive_steps: 4

@@ -1,0 +1,107 @@
+# Shared YAM geometry, calibration, and controller settings.
+# Tasks may override these values under their robot block.
+
+# Prismatic finger joint positions in meters. Zero closes each jaw.
+gripper:
+  # Baseline finger friction on both arms; grasp assist restores this value.
+  # Static and dynamic coefficients are equal, with average combine mode.
+  finger_friction: 2.0
+  # Tasks can select another gripper through robot.gripper.model.
+  model: yam                         # shipped linear gripper
+  models:
+    yam:
+      usd_file: yam.usd
+  left_finger_open_pos: -0.0475
+  left_finger_closed_pos: 0.0
+  right_finger_open_pos: -0.0475
+  right_finger_closed_pos: 0.0
+  # Arm-relative link used to anchor a fixed_joint grasp assist.
+  attach_link: arm/link_6
+
+# Arm base poses in the world frame (from workstation geometry).
+arms:
+  left:
+    position: [0.2525, 0.305, 0.76]      # Y = 0.575 - 0.27
+    quaternion: [1.0, 0.0, 0.0, 0.0]     # wxyz
+    prim_root: LeftArm                   # scene prim under {ENV}/ (see yam_station arm prim_path)
+  right:
+    position: [0.2525, -0.305, 0.76]     # Y = 0.305 - 0.61
+    quaternion: [1.0, 0.0, 0.0, 0.0]     # wxyz
+    prim_root: RightArm
+
+# Grasp detection checks force on each finger and, optionally, where contact
+# lies along its pad (0 = tip, 1 = base). Tasks select the target objects.
+grasp:
+  normal_force_thresh: 0.1
+  check_pad: true
+  pad_min_frac: 0.0
+  pad_max_frac: 1.0
+
+# Camera poses are relative to their parent prim. lerobot_key names the saved
+# observation.images field. Intrinsics use the resolution below; render size is
+# configured in defaults.yaml. Wrist poses use OpenGL hand-eye calibration.
+cameras:
+  intrinsic_resolution: [640, 480]   # resolution the intrinsics were calibrated at (shared)
+  top:
+    prim_path: "{ENV_REGEX_NS}/TopCamera"
+    position: [0.08601, 0.015, 1.72]
+    quaternion_opengl: [0.68301, 0.18301, -0.18301, -0.68301]
+    intrinsics: {fx: 392.195617675781, fy: 391.722351074219, cx: 318.389434814453, cy: 237.876312255859}
+    lerobot_key: top_rgb
+  left_wrist:
+    prim_path: "{ENV_REGEX_NS}/LeftArm/arm/link_6/wrist_camera"
+    position: [0.003, 0.07253, 0.073]
+    quaternion_opengl: [0.00255, -0.00857, -0.974793, -0.222931]
+    intrinsics: {fx: 392.051208, fy: 391.514282, cx: 323.246704, cy: 243.471893}
+    lerobot_key: left_rgb
+  right_wrist:
+    prim_path: "{ENV_REGEX_NS}/RightArm/arm/link_6/wrist_camera"
+    position: [0.0035, 0.073, 0.073]
+    quaternion_opengl: [0.00056, 0.00013, -0.97483, -0.22294]
+    intrinsics: {fx: 390.108795, fy: 389.668854, cx: 324.478882, cy: 242.117706}
+    lerobot_key: right_rgb
+
+# Table top-surface position + corner extents (world frame).
+table:
+  position: [0.6505, 0.0, 0.7517]
+  bottom_left: [0.2995, 0.55, 0.7517]    # left arm + (4.7cm front, 24.5cm left)
+  top_right: [1.0015, -0.55, 0.7517]     # left arm + (74.9cm front, 85.5cm right)
+
+# Finger pad geometry in each finger link's frame (meters). lf/rf name the left
+# and right finger. Keypoints list the tip and two base corners.
+fingers:
+  lf:
+    path: "arm/left_finger"
+    keypoints:
+      - [-0.0908, 0.025, -0.045]   # outer collision-mesh tip (visual tip: -0.09016)
+      - [-0.0168, 0.058, -0.048]     # base 1
+      - [-0.0168, -0.008, -0.048]    # base 2
+  rf:
+    path: "arm/right_finger"
+    keypoints:
+      - [-0.025, -0.0907, -0.045]  # outer collision-mesh tip (visual tip: -0.09016)
+      - [-0.058, -0.0167, -0.048]    # base 1
+      - [0.008, -0.0167, -0.048]     # base 2
+
+# Shared PD gains. Task robot.controller and robot.arms.<side>.controller
+# can override individual joints or parameters. stiffness = kp (N m/rad);
+# damping = kd (N m s/rad) for arm joints.
+controller:
+  joint1:       {stiffness: 50.0,    damping: 3.0}
+  joint2:       {stiffness: 50.0,    damping: 3.0}
+  joint3:       {stiffness: 50.0,    damping: 3.0}
+  joint4:       {stiffness: 30.0,    damping: 1.0}
+  joint5:       {stiffness: 15.0,    damping: 1.0}
+  joint6:       {stiffness: 15.0,    damping: 1.0}
+  yam_gripper:  {stiffness: 2000.0,  damping: 100.0}
+
+# Uniform per-episode gain multipliers for the six arm joints. Disabled by default.
+# Tasks can override the ranges globally or under modes.<mode>.robot.
+controller_randomization:
+  enabled: false
+  kp_scale: [0.90, 1.10]
+  kd_scale: [0.85, 1.15]
+
+# Arm gravity setting. Scene gravity still applies to other bodies.
+physics:
+  disable_gravity: true   # true | false

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="319" viewBox="0 0 640 319" role="img" aria-labelledby="title desc">
+  <title id="title">Class hierarchy of the base pot environment</title>
+  <desc id="desc">PutPotOnCooktopManager inherits from YamBimanualEnv, which inherits from ManipulationEnv. ManipulationEnv inherits from Isaac Lab's ManagerBasedRLEnv. Arrows point from each class to its base class.</desc>
+  <style>
+    svg { fill: #242a2d; }
+    text { font-family: Arial, Helvetica, sans-serif; }
+    .heading { font-family: Georgia, "Times New Roman", serif; font-size: 20px; }
+    .label { font-size: 16px; }
+    .note { font-size: 14px; fill: #434e53; }
+    .box { fill: #fff; stroke: #849096; }
+  </style>
+  <defs>
+    <marker id="parent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L9 5 L1 9 Z" fill="white" stroke="#52666f" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="640" height="319" fill="white"/>
+  <text x="22" y="33" class="heading">Environment class</text>
+  <text x="288" y="33" class="heading">Responsibility</text>
+
+  <g class="box">
+    <rect x="22.5" y="55.5" width="240" height="41"/>
+    <rect x="22.5" y="122.5" width="240" height="41"/>
+    <rect x="22.5" y="189.5" width="240" height="41"/>
+    <rect x="22.5" y="256.5" width="240" height="41" fill="#edf2f3"/>
+  </g>
+  <g text-anchor="middle" class="label">
+    <text x="142.5" y="82">ManagerBasedRLEnv</text>
+    <text x="142.5" y="149">ManipulationEnv</text>
+    <text x="142.5" y="216">YamBimanualEnv</text>
+    <text x="142.5" y="283">PutPotOnCooktopManager</text>
+  </g>
+  <g fill="none" stroke="#52666f" stroke-width="1.3" marker-end="url(#parent)">
+    <path d="M142.5 122 V99"/>
+    <path d="M142.5 189 V166"/>
+    <path d="M142.5 256 V233"/>
+  </g>
+  <g class="note">
+    <text x="288" y="81">Isaac Lab simulation loop and managers</text>
+    <text x="288" y="148">Pose schedules, recording APIs and reset hooks</text>
+    <text x="288" y="205">Binds the YAM robot to the scene and</text>
+    <text x="288" y="224">applies visual randomization when enabled</text>
+    <text x="288" y="282">Tracks the pick and placement on the cooktop</text>
+  </g>
+</svg>

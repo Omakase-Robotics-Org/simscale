@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="318" viewBox="0 0 640 318" role="img" aria-labelledby="title desc">
+  <title id="title">Task environment components</title>
+  <desc id="desc">The entry scripts call create_task_environment, which resolves settings by task ID and mode and calls gym.make. The registered environment contains the scene, reset events and optional visual randomization.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #242a2d; }
+    .heading { font-family: Georgia, "Times New Roman", serif; font-size: 20px; }
+    .label { font-size: 16px; }
+    .note { font-size: 14px; fill: #434e53; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1 L8 4.5 L1 8" fill="none" stroke="#52666f" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="640" height="318" fill="white"/>
+  <text x="28" y="32" class="heading">Entry points</text>
+  <text x="28" y="57" class="note">Teleoperate, replay, annotate, generate, evaluate</text>
+  <text x="346" y="32" class="heading">Task configuration</text>
+  <text x="346" y="57" class="note">Defaults, task, variant and mode settings</text>
+  <g fill="none" stroke="#52666f" stroke-width="1.3" marker-end="url(#arrow)">
+    <path d="M165 68 V88 H205"/>
+    <path d="M469 68 V88 H435"/>
+  </g>
+  <rect x="210.5" y="68.5" width="219" height="38" fill="#fff" stroke="#849096"/>
+  <text x="320" y="93" class="label" text-anchor="middle">create_task_environment()</text>
+  <path d="M320 107 V159" fill="none" stroke="#52666f" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text x="331" y="139" class="note">gym.make(task_name, …)</text>
+
+  <rect x="16.5" y="162.5" width="607" height="133" fill="#fff" stroke="#849096"/>
+  <path d="M17 163 H623 V205 H17 Z" fill="#edf2f3"/>
+  <text x="32" y="191" class="heading">Task environment</text>
+  <path d="M206 218 V280 M397 218 V280" stroke="#c5cdcf"/>
+  <text x="32" y="237" class="label">Scene</text>
+  <text x="32" y="261" class="note">Robot, cameras and</text>
+  <text x="32" y="280" class="note">task objects</text>
+  <text x="222" y="237" class="label">Reset events</text>
+  <text x="222" y="261" class="note">Restore defaults and</text>
+  <text x="222" y="280" class="note">set object poses</text>
+  <text x="413" y="237" class="label">Domain randomization</text>
+  <text x="413" y="261" class="note">Optionally vary materials</text>
+  <text x="413" y="280" class="note">and lighting</text>
+</svg>

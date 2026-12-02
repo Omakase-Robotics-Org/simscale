@@ -1,0 +1,78 @@
+# Shared settings. Task and variant settings override these defaults; each
+# layer's selected mode takes precedence within that layer. Call-site overrides apply last.
+# Robot calibration and controller defaults live in robot/yam.yaml.
+
+# ---- Simulation / execution -----------------------------------------
+# Control rate = 1 / (dt × decimation). Device and environment count vary by mode.
+sim:
+  dt: 0.00833333333333          # 1/120 s  -> 120 Hz physics
+  decimation: 4                 # 120 Hz / 4 = 30 Hz control
+  render_interval: 4
+  enable_scene_query_support: true
+  physx:
+    min_position_iteration_count: 16
+    min_velocity_iteration_count: 1
+    enable_ccd: false             # sweep CCD scene prerequisite; automatically enabled when any objects.*.enable_ccd is true
+  episode_length_s: 180.0       # time_out termination length (seconds)
+
+# ---- Rendering ------------------------------------------------------
+# Render size and recorded-image downsampling. Camera calibration is in robot/yam.yaml.
+rendering:
+  render_width: 320
+  render_height: 240
+  image_downsample_factor: 1    # recorded image resolution = render resolution / this
+
+# ---- Workstation asset ----------------------------------------------
+# File, or folder containing one root USD. Relative paths are resolved under
+# simscale/robot/yam/workstation; absolute paths, ~ and environment variables work.
+workstation:
+  asset: workstation_table_collision.usda
+
+# ---- Recording ------------------------------------------------------
+# LeRobot dataset frame trimming.
+recording:
+  discard_first_n_frames: 0
+  discard_last_n_frames: 0
+
+# ---- Robot properties (not set here) --------------------------------
+# Controller gains and grasp thresholds are in robot/yam.yaml. Tasks select
+# grasp targets with grasp_detect: {arm_name: [object, ...]}.
+
+# ---- Domain randomization -------------------------------------------
+# Material and lighting ranges. Enable randomization per mode or with the CLI flag;
+# supply material and HDRI directories through the corresponding CLI options.
+# Tasks can override these ranges and select material categories per object.
+domain_randomization:
+  randomize_interval_steps: 30        # re-randomize every N control steps (0 = reset only)
+  materials:
+    num_variants_per_material: 2      # preloaded texture-transform variants per base material
+    include: [all]                    # category folders to draw from ([all] = every category)
+    exclude: []
+    randomize_workstation: false
+    randomize_robot_arms: false
+    texture_rotation:    {enabled: true, range_deg: [0.0, 360.0]}
+    texture_translation: {enabled: true, range: [0.0, 100.0]}
+    color_tint:          {enabled: true, range: [0.5, 1.5]}
+    tint_workstation_and_robots: {enabled: true, range: [0.9, 1.1]}
+    # per_object: {obj_0: {include: [Wood]}, obj_1: {include: all, exclude: [Metals]}}
+  lighting:
+    dome_intensity_range: [300.0, 1200.0]
+    dome_color_temperature_range: [2000.0, 8000.0]   # Kelvin
+    hdri_rotation_range_deg: [0.0, 360.0]
+
+# ---- Per-mode overrides ---------------------------------------------
+# CPU is the default for teleoperation, replay, and generation; evaluation uses
+# GPU for parallel rollout. Task modes and CLI options can override these values.
+modes:
+  teleoperation:
+    sim: {device: cpu, num_envs: 1}
+    enable_domain_randomization: false
+  replay:
+    sim: {device: cpu, num_envs: 1}
+    enable_domain_randomization: false
+  mimicgen:
+    sim: {device: cpu, num_envs: 4}
+    enable_domain_randomization: false
+  evaluation:
+    sim: {device: cuda, num_envs: 64}
+    enable_domain_randomization: false
