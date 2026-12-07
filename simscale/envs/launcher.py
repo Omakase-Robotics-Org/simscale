@@ -18,6 +18,18 @@ def add_simulation_args(parser: ArgumentParser) -> None:
     add_launcher_args(parser)
 
 
+# USD schemas register when Kit starts, so the lens schema extension cannot be enabled
+# later, when a camera with OpenCV lens distortion is spawned.
+LENS_SCHEMA_EXTENSION = "omni.usd.schema.omni_lens_distortion"
+
+
+def _with_lens_schema(kit_args: str) -> str:
+    """Kit arguments with the OpenCV lens schema extension enabled."""
+    if LENS_SCHEMA_EXTENSION in kit_args.split():
+        return kit_args
+    return f"{kit_args} --enable {LENS_SCHEMA_EXTENSION}".strip()
+
+
 class _SimulationSession:
     """Own the runtime context for one command-line or policy session."""
 
@@ -25,6 +37,7 @@ class _SimulationSession:
         with ExitStack() as startup:
             settings = startup.enter_context(use_camera_settings(CameraSettings.from_namespace(args)))
             kit_args = Namespace(**vars(args))
+            kit_args.kit_args = _with_lens_schema(getattr(kit_args, "kit_args", "") or "")
             if settings.camera_renderer != "isaac_rtx":
                 kit_args.enable_cameras = False
             startup.enter_context(launch_simulation(PhysxCfg(), kit_args))

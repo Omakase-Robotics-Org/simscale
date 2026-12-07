@@ -76,7 +76,7 @@ def build_d1_articulation(spec) -> ArticulationCfg:
             stiffness=0.0, damping=0.0),
         "lift": group(["lift_joint"], "lift"),
         "neck": group(["neck_pan_joint", "neck_tilt_joint"], "neck"),
-        "base": group(_BASE_JOINTS, "base"),
+        "base": group(_BASE_JOINTS, "planar_base"),
     }
 
     model = D1Model(spec)

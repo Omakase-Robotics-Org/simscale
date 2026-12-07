@@ -140,8 +140,8 @@ D1:
 ## Verifier (offline, defined before the build)
 
 Lightweight venv (numpy, scipy, h5py, pyyaml, pydantic, pyarrow, yourdfpy, pytest; no Isaac Sim,
-no torch). `python -m pytest tests` -> **55 passed** (46 before the data alignment; the
-real-episode tests run when a local copy of the recorded episodes is present).
+no torch). `python -m pytest tests` -> **57 passed** (46 before the data alignment, 55 before the
+GPU-host fixes; the real-episode tests run when a local copy of the recorded episodes is present).
 
 | check | result |
 |---|---|
@@ -170,18 +170,41 @@ Lift and pour reachability is position-only; the pour hand point is derived from
 geometry at a 60 deg tilt, not from recorded hand poses. No change of lift or table placement
 was needed.
 
-## Not verified (needs Isaac Sim 6.2)
+## GPU host (Isaac Sim 6.2.0, Isaac Lab 3.0.0, RTX PRO 6000 Blackwell, measured 2026-12-07)
 
-USD import and the articulation's joint order; PhysX behaviour of the whole-body D1 with these
-gains (lift, neck, base hold, AG-100 mimic linkage at 64/4 iterations); contact sensors on the
-jaw links; grasp detection and the fixed-joint assist on the server; camera prims and rendered
-images; the server USD's rigid-body path for contact filtering; the manager and Mimic
-environments as a whole (Isaac-side modules were only byte-compiled and linted for undefined
-names, never imported); replay of converted demos; annotation and DexMimicGen generation. Isaac
-Lab 3 API details copied from the YAM code (`joint_effort_limit`, xyzw quaternions, `.torch`
-buffers) are assumptions in the new modules as well. The OpenCV lens schema on the wrist cameras, and the LeRobot
-writer end to end (schema-driven features, black fisheye frames, video encoding), are also
-unexercised.
+Step 2 ran; steps 1 and 3 did not.
+
+| check | result |
+|---|---|
+| smoke (`smoke_d1_env.py`, 60 steps) | `PASS`: 32 joints in the articulation; flanges, head link and right pad vs offline FK 0.000 mm / 0.000 deg; neck error 0.0000 rad; lift 0.1125 m for a 0.115 m target (2.5 mm gravity sag of the PD drive); server base 0.0 mm above the table, tilt 0.00 deg; head and wrist cameras render (mean RGB 202 / 209 / 196) |
+| action replay of episodes 7 and 12 (`replay_data.py --diagnostics_only`, weld hold) | episode 12: grasp at frame 177, lift 193, pour over cup 581, into cup and success 623; episode 7: no grasp (the pads reach the grip bar, one pad touches it at up to 4.2 N, then the jaw closes with the bar outside the pads) |
+
+Fixed on the way (each one stopped the run):
+
+- `controller.base` in `d1.yaml` collided with the retired preset name `base` that
+  `RobotSpec.controller_gains` rejects; the group is now `planar_base`.
+- `opencv_lens.py` imported `isaacsim.core.utils.extensions`, which Isaac Sim 6.2 no longer ships,
+  and enabled the lens schema at spawn time, after USD schemas are registered. The launcher now
+  passes `--enable omni.usd.schema.omni_lens_distortion` to Kit for every SimScale command, so
+  `--kit_args` is no longer needed.
+- The head camera's optical frame lies inside the head shell, so the default 1 cm near plane
+  rendered the shell (an all-black image). `cameras.<name>.clipping_range` is now read from the
+  robot YAML; the D1 head camera uses 0.05-12 m, as d1-isaaclab does.
+- The converted HDF5 had no `format_version` attribute, so Isaac Lab's dataset handler read its
+  XYZW poses as legacy WXYZ: the robot root turned 180 deg about z and the server spawned on its
+  side. The converter now writes `format_version = 1`.
+- `replay_data.py --diagnostics_only` assumed YAM's per-arm articulations and `joint1..6` gain
+  keys; it now prints the resolved gain groups and reads the whole-body articulation. Diagnostics
+  rows now carry the task's stage flags (`stages`).
+- `smoke_d1_env.py` printed no traceback on an exception (the Kit shutdown exits first); the lift
+  tolerance is 4 mm because the PD lift settles about m g / k = 2.5 mm low.
+
+## Not verified
+
+The YAM regression (step 1); a replay rate over more than two episodes (d1-isaaclab's gate: 17 of
+23); annotation and DexMimicGen generation (step 3); the LeRobot writer end to end (schema-driven
+features, black fisheye frames, video encoding); whether the OpenCV lens schema changes the
+rendered wrist images as calibrated (the images render; distortion was not measured).
 
 ## GPU-host commands
 
@@ -219,13 +242,13 @@ Step 2, D1 smoke and replay:
 
 ```bash
 uv run scripts/d1/smoke_d1_env.py --headless --enable_cameras \
-    --kit_args "--enable omni.usd.schema.omni_lens_distortion" \
     --asset server=objects/CoffeeServer_d1/hario_v60_server_02 \
     --joint-order-out runs/d1_joint_order.json --out runs/d1_smoke
-# two episodes only (HF token with dataset access; adjust the pattern to the layout under data/)
-huggingface-cli download OmakaseAI/coffee-pour-20261127-eyhd --repo-type dataset \
+# metadata and tabular data only, 14 MB (HF token with dataset access; LeRobot v3 packs
+# episodes into data/chunk-*/file-*.parquet)
+hf download OmakaseAI/coffee-pour-20261127-eyhd --repo-type dataset \
     --revision 34a17dd8d8e68f66cce812eea04042f327de4311 --local-dir runs/coffee_lerobot \
-    --include "meta/*" "data/*/episode_000007.parquet" "data/*/episode_000012.parquet"
+    --include "meta/**" "data/**"
 uv run scripts/d1/lerobot_to_simscale_hdf5.py --root runs/coffee_lerobot --episodes 7 12 \
     --joint-order runs/d1_joint_order.json --out runs/d1_src.hdf5
 uv run scripts/replay_data.py --task D1-CoffeePour-v0 --dataset_file runs/d1_src.hdf5 \
@@ -233,8 +256,8 @@ uv run scripts/replay_data.py --task D1-CoffeePour-v0 --dataset_file runs/d1_src
     --diagnostics_only --diagnostics_dir runs/d1_diag --headless
 ```
 
-Pass: the smoke prints `PASS` (body pose, sim vs offline FK < 1 mm / 0.5 deg, server at rest,
-cameras render); the replays reach `stage_into_cup` and `success` (d1-isaaclab's replay gate
+Pass: the smoke prints `PASS` (lift within 4 mm, neck within 0.01 rad, sim vs offline FK
+< 1 mm / 0.5 deg, server at rest, cameras render); the replays reach `stage_into_cup` and `success` (d1-isaaclab's replay gate
 passes 17 of 23 episodes with its weld; a comparable rate is the target).
 
 Step 3, DexMimicGen on D1:

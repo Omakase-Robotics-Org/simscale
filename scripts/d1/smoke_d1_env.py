@@ -4,7 +4,8 @@ Builds ``D1-CoffeePour-v0`` (replay mode, one environment), holds the reset pose
 ``--steps`` control steps, then checks and prints:
 
 * the articulation's joint order (written to ``--joint-order-out`` for the converter);
-* lift and neck at the configured body pose (|error| < 2 mm / 0.01 rad);
+* lift and neck at the configured body pose (|error| < 4 mm / 0.01 rad; the lift sags under
+  the body's weight on its PD drive);
 * both flange poses and the head camera link against :class:`simscale.robot.d1.model.D1Model`
   for the measured joint positions (< 1 mm / 0.5 deg);
 * the server resting on the table (base within 5 mm of the table top, tilt < 2 deg);
@@ -19,6 +20,7 @@ Exits non-zero on any failed check.
 import argparse
 import json
 import sys
+import traceback
 from pathlib import Path
 
 from simscale.envs.launcher import add_simulation_args, launch_app
@@ -84,7 +86,9 @@ def main() -> int:
     print(f"joint order ({len(names)}): {names}")
 
     body = spec.raw["body"]
-    for name, tol in (("lift_joint", 0.002), ("neck_pan_joint", 0.01), ("neck_tilt_joint", 0.01)):
+    # The lift holds the torso, arms and head on a PD drive (k = 2e5 N/m), so it settles
+    # about m g / k = 2.5 mm below its target; d1-isaaclab measured 1.85 mm with the same gains.
+    for name, tol in (("lift_joint", 0.004), ("neck_pan_joint", 0.01), ("neck_tilt_joint", 0.01)):
         err = abs(q[name] - float(body[name]))
         print(f"{name}: {q[name]:.4f} (target {body[name]}) err {err:.4f}")
         if err > tol:
@@ -131,6 +135,11 @@ if __name__ == "__main__":
     code = 1
     try:
         code = main()
+    except BaseException:
+        # session.close() ends the Kit process, so the traceback must be printed first.
+        traceback.print_exc()
+        sys.stderr.flush()
+        raise
     finally:
         session.close(code)
     sys.exit(code)

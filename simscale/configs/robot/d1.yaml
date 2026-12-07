@@ -146,6 +146,9 @@ cameras:
     quaternion_opengl: [0.082969, 0.672724, 0.076838, -0.731201]
     intrinsics: {fx: 607.1, fy: 607.2, cx: 325.4, cy: 252.7}
     lerobot_key: head
+    # The optical frame sits inside the head shell; a 5 cm near plane clips the shell
+    # (d1-isaaclab's head camera uses the same value).
+    clipping_range: [0.05, 12.0]
   left_wrist:
     prim_path: "{ENV_REGEX_NS}/Robot/left_wrist_camera_color_optical_frame/wrist_camera"
     position: [0.0, 0.0, 0.0]
@@ -194,18 +197,19 @@ fingers:
       - [-0.00615, -0.0105, 0.00503]
 
 # PD gains (stiffness N m/rad or N/m, damping N m s/rad or N s/m), per actuator group.
+# "default", "base" and "high_pd" are reserved by RobotSpec.controller_gains (old preset names).
 controller:
   arm:      {stiffness: 4000.0,   damping: 80.0}
   gripper:  {stiffness: 2000.0,   damping: 100.0}
   lift:     {stiffness: 200000.0, damping: 20000.0}
   neck:     {stiffness: 50.0,     damping: 5.0}
-  base:     {stiffness: 10000000.0, damping: 100000.0}
+  planar_base: {stiffness: 10000000.0, damping: 100000.0}
 
 # Drive effort limits (N m or N) for the same groups.
 actuator_effort:
   gripper: 200.0
   lift: 2000.0
-  base: 10000000.0
+  planar_base: 10000000.0
 
 controller_randomization:
   enabled: false

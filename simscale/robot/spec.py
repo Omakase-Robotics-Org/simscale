@@ -359,6 +359,16 @@ class RobotSpec:
         block = self.raw["cameras"][name].get("distortion")
         return dict(block) if block else None
 
+    def camera_clipping_range(self, name: str) -> tuple | None:
+        """Near and far clipping distances [m] of a camera, or None for the renderer default."""
+        value = self.raw["cameras"][name].get("clipping_range")
+        if value is None:
+            return None
+        near, far = (float(x) for x in value)
+        if not 0.0 < near < far:
+            raise ValueError(f"cameras.{name}.clipping_range must satisfy 0 < near < far")
+        return near, far
+
     @property
     def intrinsic_resolution(self) -> tuple:
         """Resolution the camera intrinsics were calibrated at.

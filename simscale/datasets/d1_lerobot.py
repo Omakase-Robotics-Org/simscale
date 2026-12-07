@@ -171,12 +171,18 @@ def _write_tree(group: h5py.Group, tree: dict) -> None:
             group.create_dataset(key, data=np.asarray(value), compression="lzf")
 
 
+# Isaac Lab's HDF5DatasetFileHandler reads a file without this root attribute as the
+# legacy WXYZ format (version 0) and reorders every stored quaternion; poses here are XYZW.
+HDF5_FORMAT_VERSION_XYZW = 1
+
+
 def write_simscale_hdf5(path: str | Path, spec, episodes: list[LeRobotEpisode], layouts: dict,
                         *, joint_order: list[str], env_name: str, table_z: float, cup_heights: dict,
                         server_asset: str, server_clearance: float = 0.002) -> list[str]:
     """Write ``episodes`` as SimScale source demos; returns the demo names written."""
     names = []
     with h5py.File(path, "w") as f:
+        f.attrs["format_version"] = HDF5_FORMAT_VERSION_XYZW
         data = f.create_group("data")
         data.attrs["env_args"] = json.dumps({"env_name": env_name, "type": 2})
         write_asset_paths(data, {"server": server_asset})

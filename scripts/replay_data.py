@@ -379,10 +379,12 @@ def main():
         resolved_robot = task_env.cfg._robot_spec
         for side in ("left", "right"):
             gains = resolved_robot.controller_gains(side)
-            print("[DIAG] Resolved controller", side, json.dumps({
-                joint: gains[joint] for joint in (f"joint{i}" for i in range(1, 7))
-            }), flush=True)
-            arm = task_env.scene[f"{side}_arm"]
+            print("[DIAG] Resolved controller", side, json.dumps(gains), flush=True)
+            # YAM has one articulation per arm; a whole-body robot (D1) has one for everything.
+            entity = f"{side}_arm"
+            if entity not in task_env.scene.keys():
+                entity = resolved_robot.raw["asset"]["scene_entity"]
+            arm = task_env.scene[entity]
             for field in ("joint_stiffness", "joint_damping"):
                 value = getattr(arm.data, field, None)
                 if value is not None:
@@ -549,6 +551,9 @@ def main():
                         "errors": state_errors(actual_state, expected_state),
                         "arm_joint_abs_errors_rad": arm_joint_abs_errors,
                         "terminated": bool(terminated.any() or truncated.any()),
+                        # per-stage flags of tasks that report them (D1 coffee pour)
+                        "stages": {key.removeprefix("stage_"): bool(value[0])
+                                   for key, value in info.items() if key.startswith("stage_")},
                     }) + "\n")
                 if args.replay_mode == "action" and bool(terminated.any() or truncated.any()):
                     raise RuntimeError(f"Action replay reset unexpectedly at step {step_count}")

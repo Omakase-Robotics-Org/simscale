@@ -129,3 +129,14 @@ def test_finger_keypoints_lie_on_inner_pad_faces(spec, model):
         tip, b1, b2 = (np.asarray(p) for p in spec.fingers[key]["keypoints"])
         assert math.isclose(tip[0], pad[0], abs_tol=1e-9) and math.isclose(b1[0], pad[0], abs_tol=1e-9)
         assert tip[2] > pad[2] > b1[2]
+
+
+def test_controller_gains_resolve_for_every_actuator_group(spec):
+    gains = spec.controller_gains()
+    assert set(gains) == {"arm", "gripper", "lift", "neck", "planar_base"}
+    assert set(spec.raw["actuator_effort"]) <= set(gains)
+
+
+def test_head_camera_near_plane_clears_the_head_shell(spec):
+    assert spec.camera_clipping_range("top") == (0.05, 12.0)
+    assert spec.camera_clipping_range("left_wrist") is None

@@ -113,6 +113,7 @@ def build_cameras(scene_cfg, spec, *, renderer_cfg=None) -> None:
         renderer_cfg = get_camera_settings().make_renderer_cfg()
 
     for name in spec.camera_names:
+        clipping = spec.camera_clipping_range(name)
         spawn = sim_utils.PinholeCameraCfg.from_intrinsic_matrix(
             intrinsic_matrix=intrinsics_to_matrix(spec.camera_intrinsics(name)),
             width=calib_width,
@@ -120,6 +121,7 @@ def build_cameras(scene_cfg, spec, *, renderer_cfg=None) -> None:
             f_stop=0.0,
             projection_type="pinhole",
             lock_camera=False,
+            **({"clipping_range": clipping} if clipping else {}),
         )
         distortion = spec.camera_distortion(name)
         if distortion is not None:

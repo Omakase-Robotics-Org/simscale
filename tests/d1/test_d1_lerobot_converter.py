@@ -111,6 +111,8 @@ def test_round_trip(tmp_path, dataset, coffee_spec, layouts):
             assert np.allclose(server[:2], layouts["episodes"][str(index)]["server"][:2], atol=1e-6)
             assert demo.attrs["num_samples"] == len(action)
         assert json.loads(f["data"].attrs["D1_JOINT_ORDER"]) == order
+        # without it Isaac Lab treats the XYZW root poses as legacy WXYZ and reorders them
+        assert f.attrs["format_version"] == 1
     assert read_asset_paths(out) == {"server": "CoffeeServer_d1/hario_v60_server_02"}
 
 
