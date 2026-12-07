@@ -1,20 +1,20 @@
 # D1 embodiment and coffee-pour task in SimScale
 
-Branch `d1-embodiment`, based on upstream `5b9bdd7` ("upgrade to isaaclab3"). Local only, not pushed.
+Branch `d1-embodiment`, based on `5b9bdd7` ("upgrade to isaaclab3").
 
 | commit | content |
 |---|---|
-| `6db56b1` | framework: arms resolved through robot-spec bindings instead of YAM constants |
-| `8ef8a2c` | D1 embodiment: config, robot package, scene, env, offline tests |
-| `5884a86` | D1 coffee-pour task, Mimic variant, judge, LeRobot -> SimScale HDF5 converter, tests |
-| `c53a3f3` | GPU-host smoke script: the simulator checked against the offline FK |
-| data-alignment commit (after `cd195ff`) | alignment with the AG-100-100 robot and its recorded data: LeRobot schema, wrist lens, per-gripper wrist coupling, weld-on-pinch hold |
+| 1 | framework: arms resolved through robot-spec bindings instead of YAM constants |
+| 2 | D1 embodiment: config, robot package, scene, env, offline tests |
+| 3 | D1 coffee-pour task, Mimic variant, judge, LeRobot -> SimScale HDF5 converter, tests |
+| 4 | GPU-host smoke script: the simulator checked against the offline FK |
+| 6 (5 adds this report) | alignment with the AG-100-100 robot and its recorded data: LeRobot schema, wrist lens, per-gripper wrist coupling, weld-on-pinch hold |
 
 ## Alignment with the recorded data (d1-jp-202611130002, AG-100-100)
 
 Real data used: `meta/` and episodes 7 and 12 (`data/chunk-000/file-007.parquet`,
 `file-012.parquet`) of `OmakaseAI/coffee-pour-20261127-eyhd@34a17dd8`, copied read-only from the
-dataset cache on 6000-jp-bs into the scratch directory (not committed). Only
+local dataset cache (not committed). Only
 `features`/`fps`/`robot_type` of its `meta/info.json` are vendored, as `tests/d1/data/coffee_pour_info.json`.
 
 - **LeRobot schema = recorded schema.** `robot.lerobot.schema: d1_recorded`
@@ -141,7 +141,7 @@ D1:
 
 Lightweight venv (numpy, scipy, h5py, pyyaml, pydantic, pyarrow, yourdfpy, pytest; no Isaac Sim,
 no torch). `python -m pytest tests` -> **55 passed** (46 before the data alignment; the
-real-episode tests run when the scratch copy of the recorded episodes is present).
+real-episode tests run when a local copy of the recorded episodes is present).
 
 | check | result |
 |---|---|
