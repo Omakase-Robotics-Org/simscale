@@ -61,9 +61,10 @@ joint_limits:
   arm_joint7: [-1.5708, 1.5708]
   ee_jaw_r_joint: [0.0, 0.0503791]
 
-# Wrist roll limit coupled to joint 6, measured: |J7| <= f(|J6|), linear through
-# the points (deg), capped at the URDF's 90 deg and lowered by margin_deg.
-# J6 30 deg -> J7 65 deg; J6 55 deg -> J7 39 deg.
+# Wrist roll limit coupled to joint 6: |J7| <= f(|J6|), linear through the points
+# (deg), capped at the URDF's 90 deg and lowered by margin_deg. The points were
+# measured on the stock gripper (J6 30 deg -> J7 65 deg; J6 55 deg -> J7 39 deg).
+# This is the default; a gripper model may carry its own wrist_coupling.
 wrist_coupling:
   enforce: true
   points_deg: [[30.0, 65.0], [55.0, 39.0]]
@@ -76,6 +77,16 @@ gripper:
   models:
     ag100:
       usd_file: d1_bimanual_ag100.usd
+      # Kept on for the AG-100-100: recorded coffee-pour frames of d1-jp-202611130002
+      # stay inside the stock limit (episodes 7 and 12: every frame, at least 45 deg
+      # of margin). Dataset-wide stats leave a 0.7 deg overlap possible (|J6| max
+      # 45.4 deg, |J7| max 49.7 deg vs 49.0 deg at that J6); settle it with
+      # scripts/d1/check_wrist_coupling.py on the full dataset.
+      wrist_coupling:
+        enforce: true
+        points_deg: [[30.0, 65.0], [55.0, 39.0]]
+        nominal_deg: 90.0
+        margin_deg: 0.0
   # The action column is the driven jaw's prismatic position in meters. The
   # second jaw and the linkage bars follow it through PhysX mimic joints in the
   # asset, so nothing is mirrored by the environment. Pad gap = 0.100 m (1 - q / 0.0503791).
@@ -123,8 +134,9 @@ grasp:
 
 # SimScale's three camera slots. "top" is the D1 head camera (RealSense D435)
 # on head_link; it moves with the neck. Wrist cameras sit on the URDF optical
-# frames. Real wrist lenses are wide (Gemini 305, rational distortion); the
-# render here is the pinhole part of the nominal lens.
+# frames: Gemini 305 at its recorded 640 x 480 with the OpenCV rational lens.
+# The body's two Gearway fisheyes (recorded as fisheye_g_a/b) have no mount or
+# lens calibration and are not rendered; see lerobot.unrendered_video_keys.
 # quaternion_opengl is the ROS optical pose followed by a 180 deg turn about x.
 cameras:
   intrinsic_resolution: [640, 480]
@@ -140,12 +152,22 @@ cameras:
     quaternion_opengl: [0.0, 1.0, 0.0, 0.0]
     intrinsics: {fx: 369.8, fy: 369.6, cx: 319.0, cy: 239.6}
     lerobot_key: left_wrist
+    # Gemini 305 nominal lens of d1-jp-202611130002 (cameras.json), OpenCV rational
+    # model; rendered by the RTX OpenCV lens schema, pinhole on other renderers.
+    distortion:
+      model: brown_conrady_rational
+      coefficients: [-1.1298697, 0.63394988, 0.00015658, 0.00041061, -0.10030815, -1.1095551, 0.60702628, -0.08976425]
   right_wrist:
     prim_path: "{ENV_REGEX_NS}/Robot/right_wrist_camera_color_optical_frame/wrist_camera"
     position: [0.0, 0.0, 0.0]
     quaternion_opengl: [0.0, 1.0, 0.0, 0.0]
     intrinsics: {fx: 369.8, fy: 369.6, cx: 319.0, cy: 239.6}
     lerobot_key: right_wrist
+    # Gemini 305 nominal lens of d1-jp-202611130002 (cameras.json), OpenCV rational
+    # model; rendered by the RTX OpenCV lens schema, pinhole on other renderers.
+    distortion:
+      model: brown_conrady_rational
+      coefficients: [-1.1298697, 0.63394988, 0.00015658, 0.00041061, -0.10030815, -1.1095551, 0.60702628, -0.08976425]
 
 # Table in the robot base frame (x forward, y left, z up): top-surface centre,
 # extents and corners. Default = the coffee-pour demo table served at 0.745 m.
@@ -198,3 +220,20 @@ articulation:
 
 physics:
   disable_gravity: false
+
+# LeRobot layout of the robot's recorded datasets (coffee-pour-20261127-eyhd,
+# LeRobot v3.0, 30 Hz), so generated episodes mix with recorded ones unchanged.
+lerobot:
+  schema: d1_recorded
+  robot_type: d1
+  fps: 30
+  state_names: [d1_left_arm_joint_1, d1_left_arm_joint_2, d1_left_arm_joint_3, d1_left_arm_joint_4,
+                d1_left_arm_joint_5, d1_left_arm_joint_6, d1_left_arm_joint_7, left_gripper,
+                d1_right_arm_joint_1, d1_right_arm_joint_2, d1_right_arm_joint_3, d1_right_arm_joint_4,
+                d1_right_arm_joint_5, d1_right_arm_joint_6, d1_right_arm_joint_7, right_gripper,
+                lift_height, neck_pan, neck_tilt]
+  gripper_command_levels: [0.70, 1.00]
+  constant_int_features: {subtask_index: -1}
+  unrendered_video_keys: [fisheye_g_a, fisheye_g_b]
+  video: {width: 640, height: 480, codec: h264, pix_fmt: yuv420p}
+

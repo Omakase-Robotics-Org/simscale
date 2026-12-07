@@ -102,7 +102,8 @@ class CoffeePourJudge:
         self.cup_max_tilt[rows] = 0.0
         self.cup_max_move[rows] = 0.0
 
-    def sample(self, server_pose, cup_pose, pad_mid, pad_gap, pad_forces, jaw_closedness) -> dict:
+    def sample(self, server_pose, cup_pose, pad_mid, pad_gap, pad_forces, jaw_closedness,
+               welded=None) -> dict:
         """Advance one control step for every environment.
 
         Args:
@@ -111,6 +112,7 @@ class CoffeePourJudge:
             pad_gap: ``(n,)`` pad-to-pad distance (m).
             pad_forces: ``(n, 2)`` per-pad normal force on the server (N).
             jaw_closedness: ``(n,)`` commanded closedness of the pouring jaw (1.0 = closed).
+            welded: ``(n,)`` the server is held by the weld assist; counts as grasp contact.
         """
         r = self.rules
         server_pose = np.asarray(server_pose, float)
@@ -132,14 +134,15 @@ class CoffeePourJudge:
                  & pad_on_bar(server_pose, pad_mid, self.lm,
                               (r["bar_margin_thickness_m"], r["bar_margin_width_m"])))
 
+        contact = pinch if welded is None else (pinch | np.asarray(welded, dtype=bool))
         no_grasp = self.first["grasp"] < 0
-        self.grasp_run = np.where(no_grasp & pinch, self.grasp_run + 1, np.where(no_grasp, 0, self.grasp_run))
+        self.grasp_run = np.where(no_grasp & contact, self.grasp_run + 1, np.where(no_grasp, 0, self.grasp_run))
         latch = no_grasp & (self.grasp_run * self.dt >= r["grasp_hold_s"] - 1e-9)
         self.first["grasp"][latch] = self.tick[latch]
         self.ref[latch] = local[latch]
 
         slip = np.linalg.norm(local - self.ref, axis=1)
-        held = (self.first["grasp"] >= 0) & pinch & (np.nan_to_num(slip, nan=np.inf) <= r["max_slip_m"])
+        held = (self.first["grasp"] >= 0) & contact & (np.nan_to_num(slip, nan=np.inf) <= r["max_slip_m"])
 
         lift = held & (self.first["lift"] < 0) & (rise > r["lift_m"])
         self.first["lift"][lift] = self.tick[lift]

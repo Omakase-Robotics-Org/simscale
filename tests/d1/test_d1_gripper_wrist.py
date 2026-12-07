@@ -41,3 +41,10 @@ def test_wrist_clamp(spec):
     out = np.degrees(wrist.clamp_joint7(spec, q6, q7))
     assert np.allclose(out, [80.0, 65.0, -65.0, 20.0])
     assert wrist.enforced(spec)
+
+
+def test_wrist_coupling_is_per_gripper_model(spec):
+    from simscale.robot.spec import get_robot
+    assert wrist.coupling_config(spec) == spec.gripper_model_config["wrist_coupling"]
+    off = get_robot("d1", overrides={"gripper": {"models": {"ag100": {"wrist_coupling": {"enforce": False}}}}})
+    assert not wrist.enforced(off)

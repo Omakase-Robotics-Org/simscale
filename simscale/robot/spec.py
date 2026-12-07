@@ -349,6 +349,16 @@ class RobotSpec:
         """
         return dict(self.raw["cameras"][name]["intrinsics"])
 
+    def camera_distortion(self, name: str) -> dict | None:
+        """Lens distortion of a camera, or None for an ideal pinhole.
+
+        Returns:
+            dict | None: ``{"model": "brown_conrady_rational", "coefficients":
+                [k1, k2, p1, p2, k3, k4, k5, k6]}`` in normalized image coordinates.
+        """
+        block = self.raw["cameras"][name].get("distortion")
+        return dict(block) if block else None
+
     @property
     def intrinsic_resolution(self) -> tuple:
         """Resolution the camera intrinsics were calibrated at.

@@ -8,6 +8,55 @@ Branch `d1-embodiment`, based on upstream `5b9bdd7` ("upgrade to isaaclab3"). Lo
 | `8ef8a2c` | D1 embodiment: config, robot package, scene, env, offline tests |
 | `5884a86` | D1 coffee-pour task, Mimic variant, judge, LeRobot -> SimScale HDF5 converter, tests |
 | `c53a3f3` | GPU-host smoke script: the simulator checked against the offline FK |
+| data-alignment commit (after `cd195ff`) | alignment with the AG-100-100 robot and its recorded data: LeRobot schema, wrist lens, per-gripper wrist coupling, weld-on-pinch hold |
+
+## Alignment with the recorded data (d1-jp-202611130002, AG-100-100)
+
+Real data used: `meta/` and episodes 7 and 12 (`data/chunk-000/file-007.parquet`,
+`file-012.parquet`) of `OmakaseAI/coffee-pour-20261127-eyhd@34a17dd8`, copied read-only from the
+dataset cache on 6000-jp-bs into the scratch directory (not committed). Only
+`features`/`fps`/`robot_type` of its `meta/info.json` are vendored, as `tests/d1/data/coffee_pour_info.json`.
+
+- **LeRobot schema = recorded schema.** `robot.lerobot.schema: d1_recorded`
+  (`simscale/robot/d1/lerobot_schema.py`, selected through the new
+  `simscale/datasets/lerobot_schema.py`; YAM keeps the joint-vector schema). `observation.state`
+  and `action`: float32 (19,), names `d1_left_arm_joint_1..7, left_gripper, d1_right_arm_joint_1..7,
+  right_gripper, lift_height, neck_pan, neck_tilt`; grippers as closedness (1.0 = closed); gripper
+  commands snapped to the recorded levels 0.70/1.00; neck tilt in the recorded sign; lift and neck
+  = the held body pose. Videos `head`, `left_wrist`, `right_wrist`, `fisheye_g_a`, `fisheye_g_b`
+  at 480 x 640 x 3, 30 fps; `subtask_index` int64 = -1 (the recorded value); `robot_type: d1`. The
+  coffee task renders and records at 640 x 480. `fisheye_g_a/b` are the body's Gearway front/rear
+  fisheyes (d1-provisioning camera slots); they have no mount or lens calibration, so they are
+  written as black frames to keep the feature set identical.
+  Verifier `tests/d1/test_d1_lerobot_schema.py`: feature keys, dtypes, shapes, names, video size
+  and fps, robot_type equal the recorded info.json; encoding the real episodes 7 and 12
+  reproduces the recorded rows (arm joints bit-identical, gripper state within 1e-6, gripper
+  command exactly 0.70/1.00, lift exact, tilt within 1e-3, pan within 0.02 rad because the held
+  pan is constant while the recording drifts -0.038..-0.021). `scripts/d1/compare_lerobot_schema.py`
+  compares a generated dataset's info.json with the recorded one (recorded vs vendored: identical).
+- **Wrist coupling, from the data.** Episodes 7 and 12 (1,551 frames, state and action): right
+  J6 -2.9..34.2 deg, J7 -21.1..15.1 deg, **0 frames over the stock limit**, closest margin
+  45.0 deg; left arm frozen (J6 -1.1, J7 13.0 deg). Dataset-wide `meta/stats.json`: right J6
+  -13.5..45.4 deg, J7 -37.4..49.7 deg; the limit at J6 45.4 deg is 49.0 deg, so a 0.7 deg overlap
+  cannot be excluded from the bounds alone. Kept on for the AG-100 per the rule, now a per-gripper
+  value (`gripper.models.ag100.wrist_coupling`, falling back to the robot default).
+  `scripts/d1/check_wrist_coupling.py --root <dataset>` settles it on all 115 episodes (exit 1 if
+  any frame is over).
+- **Wrist cameras.** Gemini 305 of d1-jp-202611130002: fx 369.8, fy 369.6, cx 319.0, cy 239.6 at
+  640 x 480 (the recorded size) with the OpenCV rational lens (8 coefficients) from
+  `cameras.json`. `simscale/rendering/opencv_lens.py` applies it through the RTX
+  `OmniLensDistortionOpenCvPinholeAPI` (as d1-isaaclab does); other camera backends render the
+  pinhole part. Pinhole residual (`tests/d1/test_d1_wrist_lens.py`): max 4.4 px at the corners,
+  median 1.4 px, 0.2 px within 100 px of the centre.
+- **Grasp hold.** Default `kwargs.hold: weld`: a fixed joint engaged on the judge's closed pinch
+  of the grip bar after 0.5 s, released on jaw open or set-down (`kwargs.weld_release`); the
+  judge counts the weld as contact, as in the served twin. `hold: contact` leaves it to friction.
+- **Converter on real episodes.** Episodes 7 (624 frames) and 12 (927 frames): arm columns
+  bit-identical, gripper map inverts within 1e-6, initial lift 0.115 and neck tilt from the
+  recording, and the jaw-command proposal equals the fitted grasp/release frames exactly
+  (7: 136/490, 12: 160/779). The reader handles the v3.0 layout (`data/chunk-000/file-NNN.parquet`).
+- Data note: action `right_gripper` in `stats.json` has min 0.0, so some episode commands 0.0
+  besides 0.70/1.00; episodes 7 and 12 use only 0.70/1.00.
 
 ## Sources
 
@@ -71,10 +120,11 @@ D1:
   (1.0 = closed, on the hand's own stroke; pad gap = 100 mm x (1 - c)) and the hardware convention
   (CAN 0 = closed) are converted only in `simscale/robot/d1/gripper.py`.
 - **Wrist coupling**: `|J7| <= min(90, 65 + (|J6| - 30) x (39 - 65) / 25)` deg, d1-isaaclab's
-  measured points. `D1BimanualEnv.step` clamps J7 targets (`wrist_coupling.enforce`, margin 0).
+  measured points, per gripper model. `D1BimanualEnv.step` clamps J7 targets
+  (`wrist_coupling.enforce`, margin 0).
 - **Cameras**: SimScale slot `top` = head camera on `head_link` with the d1-jp-202611130002
   extrinsic and D435 intrinsics; `left_wrist`/`right_wrist` on the URDF wrist optical frames with
-  the Gemini 305 nominal intrinsics, rendered pinhole. LeRobot keys `head`, `left_wrist`, `right_wrist`.
+  the Gemini 305 intrinsics and OpenCV lens. LeRobot keys as recorded (see above).
 - **Mimic end-effector** = `<side>_arm_flange`; IK is the existing J-PARSE step over the 7 arm joints.
 - **Coffee task**: layouts in the robot base frame; ranges = 5th-95th percentile of the 101
   accepted fitted layouts (server +/-0.06 x, +/-0.04 y, +/-10 deg yaw around (0.527, -0.143, 92 deg);
@@ -90,7 +140,8 @@ D1:
 ## Verifier (offline, defined before the build)
 
 Lightweight venv (numpy, scipy, h5py, pyyaml, pydantic, pyarrow, yourdfpy, pytest; no Isaac Sim,
-no torch). `python -m pytest tests` -> **46 passed**.
+no torch). `python -m pytest tests` -> **55 passed** (46 before the data alignment; the
+real-episode tests run when the scratch copy of the recorded episodes is present).
 
 | check | result |
 |---|---|
@@ -109,6 +160,10 @@ no torch). `python -m pytest tests` -> **46 passed**.
 | judge (synthetic trajectories) | full pour succeeds; no lift, shallow tilt, knocked cup and slip each fail the expected stage |
 | YAM backward compatibility | action columns, joint/finger bindings, LeRobot names and contact topology equal the previous constants |
 | D1 task config | both IDs resolve in all 5 modes |
+| LeRobot schema vs recorded info.json; encoders vs recorded rows (episodes 7, 12) | identical (see above) |
+| converter round trip on real episodes 7 and 12 | bit-identical arms; grasp/release frames equal the fitted ones |
+| recorded J6/J7 vs stock wrist limit (episodes 7, 12) | 0 of 1,551 frames over, margin >= 45.0 deg |
+| pinhole vs Gemini 305 lens | max 4.4 px, median 1.4 px |
 | existing SimScale unit tests | the repository has none |
 
 Lift and pour reachability is position-only; the pour hand point is derived from the server
@@ -124,7 +179,9 @@ images; the server USD's rigid-body path for contact filtering; the manager and 
 environments as a whole (Isaac-side modules were only byte-compiled and linted for undefined
 names, never imported); replay of converted demos; annotation and DexMimicGen generation. Isaac
 Lab 3 API details copied from the YAM code (`joint_effort_limit`, xyzw quaternions, `.torch`
-buffers) are assumptions in the new modules as well.
+buffers) are assumptions in the new modules as well. The OpenCV lens schema on the wrist cameras, and the LeRobot
+writer end to end (schema-driven features, black fisheye frames, video encoding), are also
+unexercised.
 
 ## GPU-host commands
 
@@ -162,6 +219,7 @@ Step 2, D1 smoke and replay:
 
 ```bash
 uv run scripts/d1/smoke_d1_env.py --headless --enable_cameras \
+    --kit_args "--enable omni.usd.schema.omni_lens_distortion" \
     --asset server=objects/CoffeeServer_d1/hario_v60_server_02 \
     --joint-order-out runs/d1_joint_order.json --out runs/d1_smoke
 # two episodes only (HF token with dataset access; adjust the pattern to the layout under data/)
@@ -193,7 +251,10 @@ uv run scripts/mimic/generate_dataset.py --task D1-CoffeePour-Mimic-v0 --seed 42
 ```
 
 Pass: annotation finds `grasped`, `over_cup` and `pour_done` in both source demos; generated
-trials succeed under the judge; spot-check the generated videos.
+trials succeed under the judge; `uv run scripts/d1/compare_lerobot_schema.py
+runs/d1_generated/<dataset>/meta/info.json tests/d1/data/coffee_pour_info.json` prints
+`schema identical`; spot-check the generated videos. Full-data wrist check:
+`uv run scripts/d1/check_wrist_coupling.py --root <full dataset copy>`.
 
 ## Not ported (still YAM-only)
 
@@ -203,19 +264,18 @@ wrapper, scripted policy and throughput benchmark, sysid, robot-arm material ran
 
 ## Open questions
 
-1. Wrist coupling on the AG-100: d1-isaaclab notes the measured limit was recorded for the stock
-   gripper's camera plate, and the kit's `d1` preset has `coupled_limits: {}`. Enforced in sim
-   now (margin 0); 1 of 101 recorded grasp layouts' IK solutions lies outside it. Keep, add a
-   margin, or drop for this hand?
-2. Wrist lenses: on the AG-100 composition the wrist cameras are Gemini 305 (rational
-   distortion), not the stock fisheye. Rendered pinhole now; is distortion needed for training?
-3. LeRobot image keys and joint feature names: should they match the recorded dataset's names?
-   Not checked (no dataset access here).
+1. Wrist coupling: the full-dataset check (`check_wrist_coupling.py` on all 115 episodes) is
+   still to run; only 2 episodes were copied. If any frame is over, set
+   `gripper.models.ag100.wrist_coupling.enforce: false`.
+2. `fisheye_g_a`/`fisheye_g_b` are black in generated data: rendering them needs a mount and
+   lens calibration of the body fisheyes on d1-jp-202611130002; until then a policy trained on
+   mixed data should not use those keys.
+3. Neck pan is held constant (-0.0281 rad) while recordings drift -0.038..-0.021 rad; lift and
+   neck in `observation.state` are the held pose, not measured from the sim.
 4. d1-isaaclab coffee-pour documents disagree with its code and data: pour onset 36.0 deg in the
-   README vs 29.5 deg in the server landmarks (code and this port use 29.5); grasp gap 8-20 mm
-   (README) vs 11-20 mm (`scene.json`, used); 98 accepted layouts (README) vs 101 in
-   `episodes.json`; server mass 0.97 / 0.969 kg vs 0.9776 kg in the landmarks (used).
-5. Grasp hold: fixed-joint assist (like the served twin's weld) or contact physics only?
-6. Where this branch lives: it vendors a URDF and calibration from a private repository into a
-   fork of a public MIT repository.
-7. Mobile base and lift/neck actuation in the action space (beyond the held pose).
+   README vs 29.5 deg in the server landmarks (used); grasp gap 8-20 mm (README) vs 11-20 mm
+   (`scene.json`, used); 98 accepted layouts (README) vs 101 (`episodes.json`); server mass
+   0.97 / 0.969 kg vs 0.9776 kg (landmarks, used).
+5. Some recorded episodes command `right_gripper` 0.0 (stats min); generated commands use only
+   0.70/1.00.
+6. Mobile base and lift/neck actuation in the action space (beyond the held pose).

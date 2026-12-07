@@ -114,6 +114,10 @@ def test_wrist_cameras_match_calibration_file(spec):
         k = spec.camera_intrinsics(name)
         assert (k["fx"], k["fy"], k["cx"], k["cy"]) == tuple(cams[name]["intrinsics"][n] for n in ("fx", "fy", "cx", "cy"))
         assert spec.camera_position(name) == tuple(cams[name]["position_m"])
+        lens = spec.camera_distortion(name)
+        assert lens["model"] == cams[name]["intrinsics"]["distortion_model"]
+        assert lens["coefficients"] == cams[name]["intrinsics"]["distortion"]
+        assert (cams[name]["intrinsics"]["width"], cams[name]["intrinsics"]["height"]) == spec.intrinsic_resolution
         x, y, z, w = spec.camera_quaternion_opengl(name)
         flip = Rotation.from_quat([x, y, z, w]) * Rotation.from_euler("x", 180, degrees=True)
         assert np.allclose(flip.as_matrix(), np.eye(3), atol=1e-9)

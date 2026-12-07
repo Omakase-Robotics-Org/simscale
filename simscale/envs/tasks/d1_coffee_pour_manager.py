@@ -37,6 +37,13 @@ class D1CoffeePourManager(D1BimanualEnv):
         for key in ("server_pose", "cup_pose", "cups", "server_spawn_clearance_m"):
             kwargs.pop(key, None)
         cup_kind = kwargs.pop("cup_kind", "kraft")
+        hold = kwargs.pop("hold", "weld")
+        weld_release = kwargs.pop("weld_release", "set-down")
+        if hold not in ("weld", "contact") or weld_release not in ("set-down", "jaw-open"):
+            raise ValueError(f"hold must be weld|contact and weld_release set-down|jaw-open, "
+                             f"got {hold!r}, {weld_release!r}")
+        if hold == "contact":
+            cfg.grasp_assist = {}
         kwargs.pop("is_evaluation_mode", None)
         super().__init__(cfg, render_mode, **kwargs)
 
@@ -52,6 +59,8 @@ class D1CoffeePourManager(D1BimanualEnv):
                               arm.body_names.index(f"{side}_ee_jaw_l_pad")]
         self._gripper_column = action_columns(self.robot.spec)[_POUR_ARM][1]
         self.grasp_assists = build_grasp_assists(self, cfg.grasp_assist)
+        self._weld_release = weld_release
+        self._carried = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
         self._stage_flags = {k: torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
                              for k in (*STAGES, "cup_ok", "success")}
 
@@ -91,20 +100,45 @@ class D1CoffeePourManager(D1BimanualEnv):
         if hasattr(self, "_stage_flags"):
             for flags in self._stage_flags.values():
                 flags[torch.as_tensor(rows, device=self.device)] = False
+            self._carried[torch.as_tensor(rows, device=self.device)] = False
         for assist in getattr(self, "grasp_assists", {}).values():
             assist.reset(env_ids if env_ids is not None else torch.arange(self.num_envs, device=self.device))
 
     def update_stage_success(self) -> None:
         mid, gap, forces = self._pad_state()
         closedness = self._jaw_closedness()
-        self.judge.sample(self._local_pose("server"), self._local_pose("cup"), mid, gap, forces, closedness)
+        welded = None
+        if self.grasp_assists:
+            welded = np.any([a.engaged.cpu().numpy() for a in self.grasp_assists.values()], axis=0)
+        sample = self.judge.sample(self._local_pose("server"), self._local_pose("cup"),
+                                   mid, gap, forces, closedness, welded=welded)
         for key, value in self.judge.stages().items():
             if key in self._stage_flags:
                 self._stage_flags[key] = torch.as_tensor(value, device=self.device)
-        grasping = self.robot.arms[_POUR_ARM].is_grasping("server")
-        jaw_open = torch.as_tensor(closedness < self._closure_threshold, device=self.device)
+        self._update_weld(sample, closedness)
+
+    def _update_weld(self, sample: dict, closedness: np.ndarray) -> None:
+        """Weld on a closed pinch of the grip bar, as the served twin does.
+
+        Engages on the judge's pinch (both pads press the bar band at the grip gap with
+        the jaw commanded closed) once it has held for the assist's grasp window.
+        Releases when the jaw is commanded open, or (``set-down``) when the carried
+        server (base lifted more than 20 mm) is back within 1 mm of its start height.
+        """
+        if not self.grasp_assists:
+            return
+        device = self.device
+        pinch = torch.as_tensor(sample["pinch"], device=device)
+        rise = torch.as_tensor(sample["rise_m"], device=device, dtype=torch.float32)
+        jaw_open = torch.as_tensor(closedness < self._closure_threshold, device=device)
+        self._carried |= rise > 0.02
+        disable = jaw_open
+        if self._weld_release == "set-down":
+            set_down = self._carried & (rise.abs() < 0.001)
+            disable = disable | set_down
+            self._carried &= ~set_down
         for assist in self.grasp_assists.values():
-            assist.update(engage=grasping & ~jaw_open, disable=jaw_open)
+            assist.update(engage=pinch & ~disable, disable=disable)
 
     def get_task_success(self) -> torch.Tensor:
         return self._stage_flags["success"].clone()

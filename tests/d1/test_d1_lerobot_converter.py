@@ -123,3 +123,37 @@ def test_rejects_short_rows(spec):
     from simscale.datasets.d1_lerobot import to_simscale_action
     with pytest.raises(ValueError):
         to_simscale_action(spec, np.zeros((3, 15)))
+
+
+REAL = ROOT.parent / "coffee-lerobot-sample"
+
+
+@pytest.mark.skipif(not (REAL / "data").is_dir(), reason="no local copy of recorded episodes")
+def test_round_trip_real_episodes(tmp_path, coffee_spec, layouts):
+    """Episodes 7 and 12 of the recorded dataset (LeRobot v3.0 parquet)."""
+    spec = coffee_spec
+    order = _script().urdf_joint_order(spec)
+    eps = read_lerobot_episodes(REAL, [7, 12])
+    out = tmp_path / "real.hdf5"
+    write_simscale_hdf5(out, spec, eps, layouts["episodes"], joint_order=order,
+                        env_name="D1-CoffeePour-v0", table_z=0.745,
+                        cup_heights={"kraft": 0.092, "clear": 0.0984},
+                        server_asset="objects/CoffeeServer_d1/hario_v60_server_02")
+    with h5py.File(out, "r") as f:
+        for i, ep in enumerate(eps):
+            demo = f["data"][f"demo_{i}"]
+            act = demo["actions"][()]
+            rec = ep.action.astype(np.float32)
+            assert len(act) == len(rec) == demo.attrs["num_samples"]
+            assert np.array_equal(act[:, 0:7], rec[:, 0:7]) and np.array_equal(act[:, 8:15], rec[:, 8:15])
+            back = from_simscale_action(spec, act.astype(np.float64))
+            assert np.allclose(back[:, [7, 15]], rec[:, [7, 15]], atol=1e-6)
+            q = dict(zip(order, demo["initial_state"]["articulation"]["robot"]["joint_position"][()][0]))
+            assert np.isclose(q["lift_joint"], 0.115, atol=1e-4)
+            assert np.isclose(q["neck_tilt_joint"], -ep.state[0, 18], atol=1e-6)
+            lay = layouts["episodes"][str(ep.index)]
+            proposal = right_arm_subtask_proposal(ep.action)
+            assert proposal["grasp"] == lay["close_frame"]
+            assert proposal["release"] == lay["release_frame"]
+            print(f"episode {ep.index}: {len(rec)} frames, proposal {proposal}, "
+                  f"fitted close/hold/release {lay['close_frame']}/{lay['hold_frame']}/{lay['release_frame']}")

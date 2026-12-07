@@ -23,6 +23,12 @@ robot:
     position: [0.66, -0.06, 0.745]
     size: [0.6, 1.2, 0.745]
 
+# Recorded datasets are 640 x 480 at 30 Hz; render and record at that size.
+rendering:
+  render_width: 640
+  render_height: 480
+  image_downsample_factor: 1
+
 objects:
   server:
     category: CoffeeServer
@@ -41,9 +47,10 @@ objects:
 grasp_detect:
   right_arm: [server]
 
-# The served twin holds the server with a weld once the pinch settles; the same
-# here as a fixed joint, engaged after 0.5 s of grasp and released when the jaw
-# is commanded open or the server is set back on the table.
+# Grasp hold (kwargs.hold): "weld" (default) follows the served twin, which
+# matched the recorded holds: a fixed joint engaged after 0.5 s of closed pinch on
+# the grip bar, released on jaw open or set-down (kwargs.weld_release). "contact"
+# leaves the hold to pad friction.
 grasp_assist:
   right:
     mechanism: fixed_joint
@@ -61,6 +68,8 @@ kwargs:
     clear: {rim_d_m: 0.0764, base_d_m: 0.0458, height_m: 0.0984}
   # Clearance of the server base above the table at spawn (its USD origin is the base).
   server_spawn_clearance_m: 0.002
+  hold: weld                           # weld | contact
+  weld_release: set-down               # set-down | jaw-open
 
 modes:
   mimicgen:

@@ -93,3 +93,20 @@ def test_onset_from_landmarks(judge_setup):
     lm, cup, rules = judge_setup
     judge = CoffeePourJudge(2, lm, cup, rules, DT)
     assert math.isclose(judge.onset, lm["pour_onset_deg"])
+
+
+def test_weld_counts_as_contact(judge_setup):
+    """Pad forces drop to zero while welded: the hold still counts (served twin rule)."""
+    lm, cup, rules = judge_setup
+    judge = CoffeePourJudge(1, lm, cup, rules, DT)
+    from scipy.spatial.transform import Rotation
+    q = Rotation.from_euler("z", 90, degrees=True).as_quat()
+    pos = np.array([0.55, -0.15, 0.745])
+    pad = pos + Rotation.from_quat(q).as_matrix() @ np.asarray(lm["grip_center_m"])
+    cup_pose = np.r_[0.55, 0.05, 0.791, 0, 0, 0, 1][None]
+    for k in range(40):
+        forces = np.full((1, 2), 2.0 if k < 20 else 0.0)
+        judge.sample(np.r_[pos + [0, 0, 0.002 * max(0, k - 20)], q][None], cup_pose, pad[None] + [0, 0, 0.002 * max(0, k - 20)],
+                     np.array([0.013]), forces, np.array([1.0]), welded=np.array([k >= 20]))
+    s = judge.stages()
+    assert bool(s["grasp"][0]) and bool(s["lift"][0])

@@ -113,6 +113,21 @@ def build_cameras(scene_cfg, spec, *, renderer_cfg=None) -> None:
         renderer_cfg = get_camera_settings().make_renderer_cfg()
 
     for name in spec.camera_names:
+        spawn = sim_utils.PinholeCameraCfg.from_intrinsic_matrix(
+            intrinsic_matrix=intrinsics_to_matrix(spec.camera_intrinsics(name)),
+            width=calib_width,
+            height=calib_height,
+            f_stop=0.0,
+            projection_type="pinhole",
+            lock_camera=False,
+        )
+        distortion = spec.camera_distortion(name)
+        if distortion is not None:
+            from functools import partial
+
+            from simscale.rendering.opencv_lens import spawn_opencv_lens_camera
+            spawn.func = partial(spawn_opencv_lens_camera, intrinsics=spec.camera_intrinsics(name),
+                                 calib_size=(calib_width, calib_height), distortion=distortion)
         setattr(scene_cfg, f"{name}_camera", CameraCfg(
             prim_path=spec.camera_prim_path(name),
             update_period=0.0,
@@ -120,14 +135,7 @@ def build_cameras(scene_cfg, spec, *, renderer_cfg=None) -> None:
             width=rendering["render_width"],
             data_types=["rgb"],
             renderer_cfg=renderer_cfg.copy(),
-            spawn=sim_utils.PinholeCameraCfg.from_intrinsic_matrix(
-                intrinsic_matrix=intrinsics_to_matrix(spec.camera_intrinsics(name)),
-                width=calib_width,
-                height=calib_height,
-                f_stop=0.0,
-                projection_type="pinhole",
-                lock_camera=False,
-            ),
+            spawn=spawn,
             offset=CameraCfg.OffsetCfg(
                 pos=spec.camera_position(name),
                 rot=spec.camera_quaternion_opengl(name),

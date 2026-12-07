@@ -1,7 +1,8 @@
 """Coupled D1 wrist limit: the joint-7 range shrinks as joint 6 bends.
 
 ``|q7| <= min(nominal, y0 + (|q6| - x0) (y1 - y0) / (x1 - x0)) - margin`` in degrees,
-from ``wrist_coupling`` in ``configs/robot/d1.yaml``. Works on numpy arrays and
+from ``wrist_coupling`` in ``configs/robot/d1.yaml`` (per gripper model, else the
+robot default). Works on numpy arrays and
 torch tensors.
 """
 
@@ -10,8 +11,14 @@ from __future__ import annotations
 import math
 
 
+def coupling_config(spec) -> dict:
+    """The selected gripper model's ``wrist_coupling``, else the robot default."""
+    block = spec.gripper_model_config.get("wrist_coupling")
+    return dict(block if block is not None else spec.raw.get("wrist_coupling") or {})
+
+
 def _params(spec):
-    block = spec.raw.get("wrist_coupling") or {}
+    block = coupling_config(spec)
     (x0, y0), (x1, y1) = block["points_deg"]
     return (math.radians(x0), math.radians(y0), (y1 - y0) / (x1 - x0),
             math.radians(block.get("nominal_deg", 90.0)), math.radians(block.get("margin_deg", 0.0)),

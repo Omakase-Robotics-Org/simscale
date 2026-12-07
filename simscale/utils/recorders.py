@@ -21,6 +21,7 @@ from isaaclab.managers import RecorderManager, RecorderTerm, RecorderTermCfg, Da
 from isaaclab.envs import ManagerBasedEnv
 from isaaclab.envs.mdp.recorders.recorders_cfg import ActionStateRecorderManagerCfg
 
+from simscale.datasets.lerobot_schema import schema_for
 from simscale.robot.spec import get_robot
 from simscale.utils.video_tools import find_working_video_tools, working_video_tools_on_path
 from simscale.utils.frame_buffer import DiskFrameBuffer
@@ -656,6 +657,7 @@ class LeRobotRecorderManager:
         self._base_width = base_width
         self._base_height = base_height
         self._robot_spec = robot_spec or get_robot("yam")
+        self._schema = schema_for(self._robot_spec)
         self.repo_id = repo_id
         self.root = Path(root)
         self.fps = fps
@@ -900,7 +902,7 @@ class LeRobotRecorderManager:
             )
 
     def _get_default_bimanual_features(self, image_downsample_factor: int = 1) -> dict:
-        """Return default feature definitions for the bimanual YAM robot.
+        """Return feature definitions from the robot's LeRobot schema.
 
         The recorded image resolution is the camera sensor resolution
         (``self._base_width`` x ``self._base_height``) divided by
@@ -914,43 +916,7 @@ class LeRobotRecorderManager:
         width = base_width // image_downsample_factor
         height = base_height // image_downsample_factor
 
-        def make_image_feature(fps: float = 30.0):
-            """Build video feature descriptor for a single RGB camera."""
-            return {
-                "dtype": "video",
-                "shape": [height, width, 3],
-                "names": ["height", "width", "channels"],
-                "video_info": {
-                    "video.height": height,
-                    "video.width": width,
-                    "video.codec": "libx264",
-                    "video.pix_fmt": "yuv420p",
-                    "video.is_depth_map": False,
-                    "video.fps": fps,
-                    "video.channels": 3,
-                    "has_audio": False,
-                },
-            }
-
-        joint_feature_names = [
-            name for arm_name in self._robot_spec.arm_names
-            for name in self._robot_spec.lerobot_joint_names(arm_name)
-        ]
-        return {
-            "action": {
-                "dtype": "float32",
-                "shape": (len(joint_feature_names),),
-                "names": list(joint_feature_names),
-            },
-            "observation.state": {
-                "dtype": "float32",
-                "shape": (len(joint_feature_names),),
-                "names": list(joint_feature_names),
-            },
-            # One RGB video feature per configured camera (key from the robot config).
-            **{f"observation.images.{self._robot_spec.camera_lerobot_key(name)}": make_image_feature(self.fps)
-               for name in self._robot_spec.camera_names},
-        }
+        return self._schema.dataset_features(width=width, height=height, fps=self.fps)
 
     def start_recording(self):
         """Open a recording session and clear all per-environment frame buffers.
@@ -1081,7 +1047,8 @@ class LeRobotRecorderManager:
             ``observation.state`` (14,) float32, and each configured
             ``observation.images.*`` as an ``(H, W, 3)`` uint8 array.
         """
-        frame = {"action": actions_np[env_id].copy()}
+        frame = {"action": self._schema.encode_action(actions_np[env_id])}
+        frame.update(self._schema.extra_values())
 
         def _env_slice(value):
             if value is None:
@@ -1108,7 +1075,7 @@ class LeRobotRecorderManager:
             else:
                 state = np.concatenate([left_joint_pos, right_joint_pos])
             if len(state) == self._robot_spec.action_dim:
-                frame["observation.state"] = state.astype(np.float32)
+                frame["observation.state"] = self._schema.encode_state(state)
 
         # Map each camera's policy RGB obs (<name>_camera_rgb) to its LeRobot key
         # (observation.images.<lerobot_key>), both from the robot config.
@@ -1137,6 +1104,11 @@ class LeRobotRecorderManager:
                     new_w = w // self._image_downsample_factor
                     img = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_AREA)
                 frame[dst_key] = img.copy()
+
+        for key in self._schema.unrendered_video_keys():
+            dst_key = f"observation.images.{key}"
+            if dst_key in self.features:
+                frame[dst_key] = np.zeros(tuple(self.features[dst_key]["shape"]), dtype=np.uint8)
 
         return frame
 
@@ -1484,16 +1456,8 @@ class LeRobotRecorderManager:
         self._generate_custom_metadata()
 
     def _joint_feature_slices(self) -> dict:
-        """``{"left_arm": (start, end, names), "left_gripper": ..., ...}`` of the joint vector."""
-        slices, offset = {}, 0
-        for arm_name in self._robot_spec.arm_names:
-            names = self._robot_spec.lerobot_joint_names(arm_name)
-            side = self._robot_spec.arm_side(arm_name)
-            dof = len(names) - 1
-            slices[f"{side}_arm"] = (offset, offset + dof, names[:dof])
-            slices[f"{side}_gripper"] = (offset + dof, offset + dof + 1, names[dof:])
-            offset += dof + 1
-        return slices
+        """``{"left_arm": (start, end, names), "left_gripper": ..., ...}`` of the state vector."""
+        return self._schema.modality_slices()
 
     def _generate_custom_metadata(self):
         """Write supplementary metadata alongside the standard LeRobot files.
