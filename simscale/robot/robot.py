@@ -59,7 +59,8 @@ class Finger:
         self.scene = scene
         self.arm_name = arm_name
         self.finger_key = finger_key
-        self.link = finger_spec["link"]
+        self.link = spec.finger_link(finger_key, arm_name)
+        self.articulation_name = spec.arm_articulation(arm_name)
         self.sensor_name = spec.contact_sensor_name(arm_name, finger_key)
         # Keypoints in the local finger-link frame: [tip, base1, base2]. The tip and the
         # base-corner midpoint define the finger's long axis, along which a contact's
@@ -214,7 +215,7 @@ class Finger:
             return torch.empty((len(env_ids), 0, 0), device=self.scene.device), indices
 
         world = positions[env_ids][:, :, indices, :]
-        arm = self.scene[self.arm_name]
+        arm = self.scene[self.articulation_name]
         body_idx = arm.data.body_names.index(self.link)
         pose = arm.data.body_link_pose_w.torch[env_ids, body_idx]
         rotation = pose[:, None, None, 3:].expand(*world.shape[:-1], 4)
@@ -364,7 +365,7 @@ class Gripper(EndEffector):
         # Grasp-assist geometry (robot facts from the spec): the link a grasped object welds
         # to (wrist), and the finger link names. Consumed by simscale/utils/grasp.py so the
         # assist stays robot/gripper-agnostic.
-        self.attach_link_name = spec.attach_link_name
+        self.attach_link_name = spec.attach_link_name.format(side=spec.arm_side(arm_name))
 
         equipped = [f for f in self.fingers if f.has_contact_sensor]
         assert len(equipped) in (0, len(self.fingers)), (

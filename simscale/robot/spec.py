@@ -193,6 +193,86 @@ class RobotSpec:
         """
         return self.raw["arms"][arm_name.replace("_arm", "")]["prim_root"]
 
+    # ---- arm bindings --------------------------------------------------
+    # A robot either spawns one articulation per arm (YAM: scene entities
+    # "left_arm"/"right_arm", joints joint1..6, finger joints left/right_finger) or
+    # one whole-body articulation that holds both arms (D1). The accessors below
+    # resolve an arm to its scene entity, joints, gripper joints and wrist link.
+    # Every key is optional; the defaults reproduce the YAM layout.
+
+    @staticmethod
+    def arm_side(arm_name: str) -> str:
+        """``"left"`` for ``"left_arm"``; the side key used under ``arms:``."""
+        return arm_name[:-len("_arm")] if arm_name.endswith("_arm") else arm_name
+
+    def _arm_block(self, arm_name: str) -> dict:
+        return self.raw["arms"][self.arm_side(arm_name)]
+
+    def _format(self, template: str, arm_name: str) -> str:
+        return template.format(side=self.arm_side(arm_name))
+
+    def arm_articulation(self, arm_name: str) -> str:
+        """Scene entity name of the articulation that carries ``arm_name``."""
+        return self._arm_block(arm_name).get("articulation", arm_name)
+
+    @property
+    def articulation_names(self) -> list:
+        """Distinct robot articulation entity names, in arm order."""
+        names = []
+        for arm_name in self.arm_names:
+            name = self.arm_articulation(arm_name)
+            if name not in names:
+                names.append(name)
+        return names
+
+    def arm_joint_names(self, arm_name: str) -> list:
+        """Ordered arm joint names that the action and proprioception columns address."""
+        joints = self._arm_block(arm_name).get("joints")
+        if joints is None:
+            return [f"joint{i}" for i in range(1, 7)]
+        return [self._format(j, arm_name) for j in joints]
+
+    def arm_dof(self, arm_name: str) -> int:
+        """Number of arm joints (excluding the gripper) for one arm."""
+        return len(self.arm_joint_names(arm_name))
+
+    def gripper_drive_joint(self, arm_name: str) -> str:
+        """Joint the gripper action column drives."""
+        return self._format(self.gripper.get("drive_joint", "left_finger"), arm_name)
+
+    def gripper_mirror_joints(self, arm_name: str) -> list:
+        """Joints the environment sets to the drive target each step.
+
+        Empty when the asset couples the jaws itself (for example PhysX mimic joints).
+        """
+        return [self._format(j, arm_name)
+                for j in self.gripper.get("mirror_joints", ["right_finger"])]
+
+    def eef_link(self, arm_name: str) -> str:
+        """Body whose pose Mimic uses as the end-effector frame."""
+        return self._format(self._arm_block(arm_name).get("eef_link", "link_6"), arm_name)
+
+    def finger_link(self, finger_key: str, arm_name: str) -> str:
+        """Finger body name of one arm (finger paths may contain ``{side}``)."""
+        return self._format(self.fingers[finger_key]["link"], arm_name)
+
+    def lerobot_joint_names(self, arm_name: str) -> list:
+        """LeRobot feature names for one arm: arm joints then the gripper."""
+        block = self._arm_block(arm_name)
+        side = self.arm_side(arm_name)
+        names = block.get("lerobot_names")
+        if names is None:
+            names = [f"{side}_joint{i}.pos" for i in range(1, self.arm_dof(arm_name) + 1)]
+            names.append(f"{side}_finger.pos")
+        if len(names) != self.arm_dof(arm_name) + 1:
+            raise ValueError(f"arms.{side}.lerobot_names must name every arm joint and the gripper")
+        return list(names)
+
+    @property
+    def action_dim(self) -> int:
+        """Length of the joint-position action: per arm, its joints and one gripper column."""
+        return sum(self.arm_dof(a) + 1 for a in self.arm_names)
+
     # ---- cameras -------------------------------------------------------
     @property
     def cameras(self) -> dict:
@@ -385,7 +465,7 @@ class RobotSpec:
         return {
             arm_name: [
                 (self.contact_sensor_name(arm_name, fkey),
-                 f"{self.arm_prim_root(arm_name)}/{finger['sensor_path']}")
+                 f"{self.arm_prim_root(arm_name)}/{self._format(finger['sensor_path'], arm_name)}")
                 for fkey, finger in fingers.items()
             ]
             for arm_name in self.arm_names

@@ -36,7 +36,10 @@ def extract_background_mask(env, sensor_cfg):
 
 
 def get_arm_joint_pos(env, asset_cfg: SceneEntityCfg) -> torch.Tensor:
-    """Return the 6-DOF arm joint positions, excluding the gripper joints.
+    """Return the arm joint positions, excluding the gripper joints.
+
+    With ``asset_cfg.joint_names`` set, returns those joints in order; otherwise the
+    first six joints of a one-arm articulation.
 
     Args:
         env (ManagerBasedRLEnv): Task environment exposing the arm articulation in its scene.
@@ -46,6 +49,8 @@ def get_arm_joint_pos(env, asset_cfg: SceneEntityCfg) -> torch.Tensor:
         torch.Tensor: float, shape (num_envs, 6); the first six joint positions.
     """
     asset = env.scene[asset_cfg.name]
+    if asset_cfg.joint_names is not None:
+        return asset.data.joint_pos.torch[:, asset_cfg.joint_ids]
     return asset.data.joint_pos.torch[:, :6]
 
 
@@ -63,6 +68,8 @@ def get_gripper_continuous_state(env, asset_cfg: SceneEntityCfg) -> torch.Tensor
         torch.Tensor: float, shape (num_envs, 1); the finger joint position.
     """
     asset = env.scene[asset_cfg.name]
+    if asset_cfg.joint_names is not None:
+        return asset.data.joint_pos.torch[:, asset_cfg.joint_ids][:, :1]
     finger_pos = asset.data.joint_pos.torch[:, 6]
     return finger_pos.unsqueeze(-1)
 

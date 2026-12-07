@@ -506,7 +506,7 @@ class HangMugOnTreeMimicEnv(HangMugOnTreeManager, YamMimicEnv):
         elevated = (mug_z - self.mug_init_z) > 0.05
 
         left_arm = self.scene["left_arm"]
-        left_eef_idx = self._get_eef_body_idx(left_arm)
+        left_eef_idx = self._get_eef_body_idx(left_arm, "left_arm")
         left_eef_pos = left_arm.data.body_pos_w.torch[:, left_eef_idx, :]
         left_eef_dist = torch.norm(left_eef_pos - mug_pos, dim=-1)
         left_clear = left_eef_dist > 0.16

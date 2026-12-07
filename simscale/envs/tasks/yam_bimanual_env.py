@@ -22,8 +22,9 @@ from simscale.domain_randomization import DomainRandomizationManager
 from simscale.envs.manipulation_env import ManipulationEnv
 from simscale.objects.physics import iter_physics_fragments, spawn_from_usd_with_rigid_body_ccd
 from simscale.rendering import camera_config
+from simscale.robot.binding import action_columns, arm_asset, gripper_joint_id
 from simscale.robot.spec import get_robot
-from simscale.robot.yam import ROBOT, YamActionLayout, YamRobot
+from simscale.robot.yam import ROBOT, YamRobot
 from simscale.utils.recorders import (
     LeRobotRecorderManager,
     ManualControlRecorderManager,
@@ -246,9 +247,10 @@ def make_task_env(cfg_class: type[YamBimanualEnvCfg], env_class: type['YamBimanu
     # Resolve the task's robot/gripper selector once, then use the same spec for
     # contact-sensor geometry, scene construction, and the runtime robot model.
     robot_overrides = cfg_yaml.get('robot')
+    robot_name = getattr(cfg_class, 'ROBOT_NAME', ROBOT.name)
     robot_spec = (
-        get_robot(ROBOT.name, overrides=robot_overrides)
-        if robot_overrides
+        get_robot(robot_name, overrides=robot_overrides)
+        if robot_overrides or robot_name != ROBOT.name
         else ROBOT
     )
     cfg._robot_spec = robot_spec
@@ -298,6 +300,7 @@ def make_task_env(cfg_class: type[YamBimanualEnvCfg], env_class: type['YamBimanu
         product_layout=kwargs.pop("ovrtx_product_layout", None),
     )
     cfg.scene.build_from_spec(robot_spec, renderer_cfg=renderer_cfg)
+    cfg.configure_robot_bindings(robot_spec)
     cfg.configure_finger_friction(robot_spec)
     cfg.configure_controller_randomization(robot_spec)
 
@@ -452,7 +455,7 @@ def make_task_env(cfg_class: type[YamBimanualEnvCfg], env_class: type['YamBimanu
         cfg.observations.policy.concatenate_terms = bool(kwargs['concatenate_terms'])
 
     if 'enable_self_collisions' in kwargs and kwargs['enable_self_collisions']:
-        for arm in (cfg.scene.left_arm, cfg.scene.right_arm):
+        for arm in (getattr(cfg.scene, name) for name in robot_spec.articulation_names):
             for fragment in iter_physics_fragments(arm.spawn.articulation_props, PhysxArticulationCfg):
                 fragment.enabled_self_collisions = True
 
@@ -474,8 +477,11 @@ class YamBimanualEnv(ManipulationEnv):
 
     Provides automatic observation management, recorder integration, gripper grasp
     protection, pose scheduling for teleoperation, domain randomization, and the
-    LeRobot dataset recording API.
+    LeRobot dataset recording API. ``ROBOT_CLS`` is the runtime robot model; another
+    embodiment subclasses this environment and sets its own.
     """
+
+    ROBOT_CLS = YamRobot
 
     def __init__(self, cfg: YamBimanualEnvCfg, render_mode: str | None = None, **kwargs):
         """Initialize the base task environment.
@@ -511,8 +517,10 @@ class YamBimanualEnv(ManipulationEnv):
         # are a robot property (configs/robot/yam.yaml grasp:); the default grasp target is the
         # object the arms grasp (set on cfg._grasp_target in make_task_env, else "obj_0").
         grasp_target = getattr(self.cfg, "_grasp_target", "obj_0")
-        self.robot = YamRobot(self.scene, grasp_target=grasp_target,
-                              spec=getattr(self.cfg, "_robot_spec", ROBOT))
+        spec = getattr(self.cfg, "_robot_spec", None)
+        if spec is None:
+            spec = get_robot(getattr(type(self.cfg), "ROBOT_NAME", ROBOT.name))
+        self.robot = self.ROBOT_CLS(self.scene, grasp_target=grasp_target, spec=spec)
 
         # Teleoperation-only grasp-preview overlay: a red/green inter-finger beam showing
         # whether closing each gripper would grasp an object. Always on during teleop
@@ -581,8 +589,9 @@ class YamBimanualEnv(ManipulationEnv):
         super().step(actions) for this base behaviour.
 
         Args:
-            actions (torch.Tensor): float32, shape (num_envs, 14), absolute joint-position
-                targets, format [left_arm(6), left_gripper(1), right_arm(6), right_gripper(1)].
+            actions (torch.Tensor): float32, shape (num_envs, spec.action_dim), absolute
+                joint-position targets laid out by :func:`simscale.robot.binding.action_columns`;
+                for YAM [left_arm(6), left_gripper(1), right_arm(6), right_gripper(1)].
                 May be a CPU tensor or array-like; it is moved to the sim device.
 
         Returns:
@@ -597,15 +606,18 @@ class YamBimanualEnv(ManipulationEnv):
         else:
             actions = torch.as_tensor(actions, dtype=torch.float32, device=self.device)
 
-        layout = YamActionLayout
-        left_gripper_idx, right_gripper_idx = layout.LEFT_GRIPPER, layout.RIGHT_GRIPPER
-        arm_gripper_joint_idx = layout.ARM_GRIPPER_JOINT_INDEX
+        spec = self.robot.spec
+        columns = action_columns(spec)
+        left_gripper_idx = columns["left_arm"][1]
+        right_gripper_idx = columns["right_arm"][1]
 
         if self.enable_gripper_grasp_clamp:
-            left_arm_ref = self.scene["left_arm"]
-            right_arm_ref = self.scene["right_arm"]
-            left_actual = left_arm_ref.data.joint_pos.torch[:, arm_gripper_joint_idx:arm_gripper_joint_idx + 1]
-            right_actual = right_arm_ref.data.joint_pos.torch[:, arm_gripper_joint_idx:arm_gripper_joint_idx + 1]
+            left_arm_ref = arm_asset(self, "left_arm")
+            right_arm_ref = arm_asset(self, "right_arm")
+            left_joint = gripper_joint_id(self, "left_arm")
+            right_joint = gripper_joint_id(self, "right_arm")
+            left_actual = left_arm_ref.data.joint_pos.torch[:, left_joint:left_joint + 1]
+            right_actual = right_arm_ref.data.joint_pos.torch[:, right_joint:right_joint + 1]
 
             left_grasping, right_grasping = self.robot.is_grasping()
 
@@ -643,13 +655,18 @@ class YamBimanualEnv(ManipulationEnv):
                 actions[:, right_gripper_idx:right_gripper_idx + 1]
             )
 
-        # The action drives only left_finger; mirror it onto right_finger for both arms.
-        left_arm = self.scene["left_arm"]
-        right_arm = self.scene["right_arm"]
-        left_finger_pos = actions[:, left_gripper_idx:left_gripper_idx + 1]
-        right_finger_pos = actions[:, right_gripper_idx:right_gripper_idx + 1]
-        left_arm.actuators.target_command.set_position_index(value=left_finger_pos.expand(-1, 1), joint_ids=[left_arm.joint_names.index(layout.MIRROR_JOINT)])
-        right_arm.actuators.target_command.set_position_index(value=right_finger_pos.expand(-1, 1), joint_ids=[right_arm.joint_names.index(layout.MIRROR_JOINT)])
+        # The action drives one finger joint per gripper. On YAM the opposing finger is
+        # mirrored here; an asset that couples its jaws itself lists no mirror joints.
+        for arm_name, (_, gripper_idx) in columns.items():
+            mirror_joints = spec.gripper_mirror_joints(arm_name)
+            if not mirror_joints:
+                continue
+            arm = arm_asset(self, arm_name)
+            finger_pos = actions[:, gripper_idx:gripper_idx + 1]
+            for joint_name in mirror_joints:
+                arm.actuators.target_command.set_position_index(
+                    value=finger_pos.expand(-1, 1),
+                    joint_ids=[arm.joint_names.index(joint_name)])
 
         # A LeRobot row represents the policy input and the command chosen from
         # that input: (obs_t, action_t). Record after task-level action processing
