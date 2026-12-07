@@ -1,0 +1,98 @@
+# D1CoffeePour: the D1's right arm lifts a HARIO V60 server 02 by its handle,
+# pours into a cup to its left and sets the server down. The left arm holds its
+# pose with the jaw open. Task settings override configs/defaults.yaml.
+#
+# Ported from d1-isaaclab scenes/coffee-pour (0da1da42): table, robot pose,
+# server asset and landmarks, cup kinds and judge thresholds. Nominal object
+# poses and ranges cover the 5th-95th percentile of the 101 fitted layouts in
+# scenes/coffee-pour/episodes.json (robot base frame).
+
+env_names:
+  - D1-CoffeePour-v0
+  - D1-CoffeePour-Mimic-v0
+
+# The scene document's table (served 5 mm above the 0.74 m demo table) and robot
+# pose (lift 0.115 m, neck pan -0.0281 rad, tilt 0.6314 rad URDF sign) are the
+# defaults of configs/robot/d1.yaml; restate the task-critical ones here.
+robot:
+  body:
+    lift_joint: 0.115
+    neck_pan_joint: -0.0281
+    neck_tilt_joint: 0.6314
+  table:
+    position: [0.66, -0.06, 0.745]
+    size: [0.6, 1.2, 0.745]
+
+objects:
+  server:
+    category: CoffeeServer
+    mass: 0.9776                       # landmarks mass.mass_kg (600 ml fill)
+    asset: objects/CoffeeServer_d1/hario_v60_server_02
+    randomization:
+      position_range: [0.06, 0.04]     # +/- m around the nominal x, y
+      orientation_range_deg: 10.0      # +/- yaw around 92 deg (handle toward the right arm)
+  cup:
+    mass: 0.010
+    randomization:
+      position_range: [0.06, 0.04]
+      orientation_range_deg: 0.0
+
+# Only the pouring arm detects grasps; its pads must touch the server.
+grasp_detect:
+  right_arm: [server]
+
+# The served twin holds the server with a weld once the pinch settles; the same
+# here as a fixed joint, engaged after 0.5 s of grasp and released when the jaw
+# is commanded open or the server is set back on the table.
+grasp_assist:
+  right:
+    mechanism: fixed_joint
+    arm: right_arm
+    target: {object: server}
+    grasp_delay_s: 0.5
+
+kwargs:
+  # Nominal object poses (x, y, yaw_deg) in the robot base frame.
+  server_pose: [0.527, -0.143, 92.0]
+  cup_pose: [0.537, 0.053, 0.0]
+  cup_kind: kraft
+  cups:
+    kraft: {rim_d_m: 0.080, base_d_m: 0.056, height_m: 0.092}
+    clear: {rim_d_m: 0.0764, base_d_m: 0.0458, height_m: 0.0984}
+  # Clearance of the server base above the table at spawn (its USD origin is the base).
+  server_spawn_clearance_m: 0.002
+
+modes:
+  mimicgen:
+    kwargs:
+      init_joint_pos_randomization: 0.017453292519943295  # +/- 1 degree (radians)
+  evaluation:
+    sim:
+      episode_length_s: 45.0           # 1,350 ticks at 30 Hz, the closed-loop cohort budget
+
+# Judge (d1-isaaclab CoffeePourJudge): grasp -> lift -> pour_over_cup -> into_cup,
+# in order, and cup_ok. The pour-onset tilt comes from the server's landmarks.
+success:
+  grasp_hold_s: 0.5
+  grasp_gap_min_m: 0.011
+  grasp_gap_max_m: 0.020
+  bar_margin_thickness_m: 0.003
+  bar_margin_width_m: 0.002
+  grasp_force_n: 0.5
+  lift_m: 0.03
+  max_slip_m: 0.025
+  pour_tilt_deg: 30.0
+  pour_hold_s: 1.0
+  into_margin_m: 0.005
+  into_max_height_m: 0.15
+  into_s: 1.0
+  cup_max_tilt_deg: 15.0
+  cup_max_move_m: 0.03
+  closure_threshold: 0.85
+
+# MimicGen source-motion signals for the right arm (subtask boundaries).
+mimic_signals:
+  lift_clearance_m: 0.03                # server base above its start: grasp/approach subtask ends
+  over_cup_radius_m: 0.08               # spout lip within this of the cup axis: transport ends
+  pour_tilt_deg: 30.0                   # server tilt above this: pouring
+  pour_end_tilt_deg: 15.0               # tilt back below this after pouring: pour ends
