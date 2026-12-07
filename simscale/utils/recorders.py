@@ -21,6 +21,7 @@ from isaaclab.managers import RecorderManager, RecorderTerm, RecorderTermCfg, Da
 from isaaclab.envs import ManagerBasedEnv
 from isaaclab.envs.mdp.recorders.recorders_cfg import ActionStateRecorderManagerCfg
 
+from simscale.datasets.lerobot_schema import schema_for
 from simscale.robot.spec import get_robot
 from simscale.utils.video_tools import find_working_video_tools, working_video_tools_on_path
 from simscale.utils.frame_buffer import DiskFrameBuffer
@@ -656,6 +657,7 @@ class LeRobotRecorderManager:
         self._base_width = base_width
         self._base_height = base_height
         self._robot_spec = robot_spec or get_robot("yam")
+        self._schema = schema_for(self._robot_spec)
         self.repo_id = repo_id
         self.root = Path(root)
         self.fps = fps
@@ -900,7 +902,7 @@ class LeRobotRecorderManager:
             )
 
     def _get_default_bimanual_features(self, image_downsample_factor: int = 1) -> dict:
-        """Return default feature definitions for the bimanual YAM robot.
+        """Return feature definitions from the robot's LeRobot schema.
 
         The recorded image resolution is the camera sensor resolution
         (``self._base_width`` x ``self._base_height``) divided by
@@ -914,53 +916,7 @@ class LeRobotRecorderManager:
         width = base_width // image_downsample_factor
         height = base_height // image_downsample_factor
 
-        def make_image_feature(fps: float = 30.0):
-            """Build video feature descriptor for a single RGB camera."""
-            return {
-                "dtype": "video",
-                "shape": [height, width, 3],
-                "names": ["height", "width", "channels"],
-                "video_info": {
-                    "video.height": height,
-                    "video.width": width,
-                    "video.codec": "libx264",
-                    "video.pix_fmt": "yuv420p",
-                    "video.is_depth_map": False,
-                    "video.fps": fps,
-                    "video.channels": 3,
-                    "has_audio": False,
-                },
-            }
-
-        return {
-            "action": {
-                "dtype": "float32",
-                "shape": (14,),
-                "names": [
-                    "left_joint1.pos", "left_joint2.pos", "left_joint3.pos",
-                    "left_joint4.pos", "left_joint5.pos", "left_joint6.pos",
-                    "left_finger.pos",
-                    "right_joint1.pos", "right_joint2.pos", "right_joint3.pos",
-                    "right_joint4.pos", "right_joint5.pos", "right_joint6.pos",
-                    "right_finger.pos",
-                ]
-            },
-            "observation.state": {
-                "dtype": "float32",
-                "shape": (14,),
-                "names": [
-                    "left_joint1.pos", "left_joint2.pos", "left_joint3.pos",
-                    "left_joint4.pos", "left_joint5.pos", "left_joint6.pos",
-                    "left_finger.pos",
-                    "right_joint1.pos", "right_joint2.pos", "right_joint3.pos",
-                    "right_joint4.pos", "right_joint5.pos", "right_joint6.pos",
-                    "right_finger.pos",
-                ]
-            },
-            # One RGB video feature per configured camera (key from the robot config).
-            **{f"observation.images.{self._robot_spec.camera_lerobot_key(name)}": make_image_feature(self.fps)
-               for name in self._robot_spec.camera_names},
-        }
+        return self._schema.dataset_features(width=width, height=height, fps=self.fps)
 
     def start_recording(self):
         """Open a recording session and clear all per-environment frame buffers.
@@ -1091,7 +1047,8 @@ class LeRobotRecorderManager:
             ``observation.state`` (14,) float32, and each configured
             ``observation.images.*`` as an ``(H, W, 3)`` uint8 array.
         """
-        frame = {"action": actions_np[env_id].copy()}
+        frame = {"action": self._schema.encode_action(actions_np[env_id])}
+        frame.update(self._schema.extra_values())
 
         def _env_slice(value):
             if value is None:
@@ -1117,8 +1074,8 @@ class LeRobotRecorderManager:
                 ])
             else:
                 state = np.concatenate([left_joint_pos, right_joint_pos])
-            if len(state) == 14:
-                frame["observation.state"] = state.astype(np.float32)
+            if len(state) == self._robot_spec.action_dim:
+                frame["observation.state"] = self._schema.encode_state(state)
 
         # Map each camera's policy RGB obs (<name>_camera_rgb) to its LeRobot key
         # (observation.images.<lerobot_key>), both from the robot config.
@@ -1147,6 +1104,11 @@ class LeRobotRecorderManager:
                     new_w = w // self._image_downsample_factor
                     img = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_AREA)
                 frame[dst_key] = img.copy()
+
+        for key in self._schema.unrendered_video_keys():
+            dst_key = f"observation.images.{key}"
+            if dst_key in self.features:
+                frame[dst_key] = np.zeros(tuple(self.features[dst_key]["shape"]), dtype=np.uint8)
 
         return frame
 
@@ -1493,6 +1455,10 @@ class LeRobotRecorderManager:
 
         self._generate_custom_metadata()
 
+    def _joint_feature_slices(self) -> dict:
+        """``{"left_arm": (start, end, names), "left_gripper": ..., ...}`` of the state vector."""
+        return self._schema.modality_slices()
+
     def _generate_custom_metadata(self):
         """Write supplementary metadata alongside the standard LeRobot files.
 
@@ -1528,17 +1494,11 @@ class LeRobotRecorderManager:
             }
         }
 
-        if "observation.state" in self.features:
-            modality["state"]["left_arm"] = {"original_key": "observation.state", "start": 0, "end": 6}
-            modality["state"]["left_gripper"] = {"original_key": "observation.state", "start": 6, "end": 7}
-            modality["state"]["right_arm"] = {"original_key": "observation.state", "start": 7, "end": 13}
-            modality["state"]["right_gripper"] = {"original_key": "observation.state", "start": 13, "end": 14}
-
-        if "action" in self.features:
-            modality["action"]["left_arm"] = {"original_key": "action", "start": 0, "end": 6}
-            modality["action"]["left_gripper"] = {"original_key": "action", "start": 6, "end": 7}
-            modality["action"]["right_arm"] = {"original_key": "action", "start": 7, "end": 13}
-            modality["action"]["right_gripper"] = {"original_key": "action", "start": 13, "end": 14}
+        slices = self._joint_feature_slices()
+        for feature, group in (("observation.state", "state"), ("action", "action")):
+            if feature in self.features:
+                for part, (start, end, _) in slices.items():
+                    modality[group][part] = {"original_key": feature, "start": start, "end": end}
 
         for key in self.dataset.meta.video_keys:
             if "rgb" in key:
@@ -1588,73 +1548,18 @@ class LeRobotRecorderManager:
                     "pixel_format": "yuv420p"
                 }
 
-        if "observation.state" in self.features:
-            metadata["modalities"]["state"] = {
-                "left_arm": {
-                    "absolute": True,
-                    "rotation_type": None,
-                    "shape": [6],
-                    "continuous": True,
-                    "joint_names": ["left_joint1.pos", "left_joint2.pos", "left_joint3.pos",
-                                   "left_joint4.pos", "left_joint5.pos", "left_joint6.pos"]
-                },
-                "left_gripper": {
-                    "absolute": True,
-                    "rotation_type": None,
-                    "shape": [1],
-                    "continuous": True,
-                    "joint_names": ["left_finger.pos"]
-                },
-                "right_arm": {
-                    "absolute": True,
-                    "rotation_type": None,
-                    "shape": [6],
-                    "continuous": True,
-                    "joint_names": ["right_joint1.pos", "right_joint2.pos", "right_joint3.pos",
-                                   "right_joint4.pos", "right_joint5.pos", "right_joint6.pos"]
-                },
-                "right_gripper": {
-                    "absolute": True,
-                    "rotation_type": None,
-                    "shape": [1],
-                    "continuous": True,
-                    "joint_names": ["right_finger.pos"]
+        for feature, group in (("observation.state", "state"), ("action", "action")):
+            if feature in self.features:
+                metadata["modalities"][group] = {
+                    part: {
+                        "absolute": True,
+                        "rotation_type": None,
+                        "shape": [end - start],
+                        "continuous": True,
+                        "joint_names": names,
+                    }
+                    for part, (start, end, names) in slices.items()
                 }
-            }
-
-        if "action" in self.features:
-            metadata["modalities"]["action"] = {
-                "left_arm": {
-                    "absolute": True,
-                    "rotation_type": None,
-                    "shape": [6],
-                    "continuous": True,
-                    "joint_names": ["left_joint1.pos", "left_joint2.pos", "left_joint3.pos",
-                                   "left_joint4.pos", "left_joint5.pos", "left_joint6.pos"]
-                },
-                "left_gripper": {
-                    "absolute": True,
-                    "rotation_type": None,
-                    "shape": [1],
-                    "continuous": True,
-                    "joint_names": ["left_finger.pos"]
-                },
-                "right_arm": {
-                    "absolute": True,
-                    "rotation_type": None,
-                    "shape": [6],
-                    "continuous": True,
-                    "joint_names": ["right_joint1.pos", "right_joint2.pos", "right_joint3.pos",
-                                   "right_joint4.pos", "right_joint5.pos", "right_joint6.pos"]
-                },
-                "right_gripper": {
-                    "absolute": True,
-                    "rotation_type": None,
-                    "shape": [1],
-                    "continuous": True,
-                    "joint_names": ["right_finger.pos"]
-                }
-            }
 
         with open(meta_dir / "metadata.json", "w") as f:
             json.dump(metadata, f, indent=4)

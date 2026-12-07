@@ -16,6 +16,8 @@ from isaaclab.envs import ManagerBasedRLEnv
 from isaaclab.utils.math import euler_xyz_from_quat
 
 from simscale.configs import get_task_config
+from simscale.datasets.lerobot_schema import schema_for
+from simscale.robot.spec import get_robot
 from simscale.utils.recorders import ManualControlRecorderManager, LeRobotRecorderManager
 from simscale.utils.transforms import euler2quat
 
@@ -265,7 +267,7 @@ class ManipulationEnv(ManagerBasedRLEnv):
             root=output_dir,
             fps=fps,
             features=features,
-            robot_type="bimanual_yam",
+            robot_type=schema_for(getattr(self.cfg, "_robot_spec", None) or get_robot("yam")).robot_type,
             task_name=task_name,
             use_videos=True,
             image_writer_processes=0,

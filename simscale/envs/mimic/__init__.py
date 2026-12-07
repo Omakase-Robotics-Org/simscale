@@ -18,3 +18,8 @@ __all__ = [
     "PutChargerInDrawerMimicEnv",
     "PutChargerInDrawerMimicEnvCfg",
 ]
+
+from .d1_coffee_pour_mimic_env import D1CoffeePourMimicEnv
+from .d1_coffee_pour_mimic_env_cfg import D1CoffeePourMimicEnvCfg
+
+__all__ += ["D1CoffeePourMimicEnv", "D1CoffeePourMimicEnvCfg"]

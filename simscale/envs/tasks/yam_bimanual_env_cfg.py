@@ -24,6 +24,7 @@ from isaaclab.managers import DatasetExportMode
 from simscale.envs.manipulation_env_cfg import ManipulationEnvCfg
 from simscale.envs.yam_bimanual_scene import YamBimanualSceneCfg
 from simscale.domain_randomization import DomainRandomizationCfg
+from simscale.robot.spec import get_robot
 from simscale.robot.yam import ROBOT
 from simscale.utils.assets import OBJ_Z_OFFSET, find_contact_body_link, get_asset_usd_path, load_asset_size
 from simscale.utils.perception import extract_background_mask, get_arm_joint_pos, get_gripper_continuous_state
@@ -250,7 +251,7 @@ class YamBimanualEnvCfg(ManipulationEnvCfg):
         created or read back during ``env.step``. Teleoperation and HDF5-only MimicGen
         use this fast path because neither records camera observations.
         """
-        robot_spec = getattr(self, "_robot_spec", ROBOT)
+        robot_spec = self.resolved_robot_spec()
         for cam_name in (f"{name}_camera" for name in robot_spec.camera_names):
             cam_cfg = getattr(self.scene, cam_name, None)
             if cam_cfg is not None and hasattr(cam_cfg, "offset"):
@@ -479,7 +480,7 @@ class YamBimanualEnvCfg(ManipulationEnvCfg):
             robot_spec (RobotSpec | None): Task-resolved robot/gripper geometry.
                 ``None`` retains the global YAM default.
         """
-        robot_spec = robot_spec or ROBOT
+        robot_spec = robot_spec or self.resolved_robot_spec()
         detect_map = {arm: list(objs) for arm, objs in (detect_map or {}).items()
                       if objs and arm in robot_spec.arm_names}
         if not detect_map:
@@ -574,7 +575,7 @@ class YamBimanualEnvCfg(ManipulationEnvCfg):
                 if size_info and 'size' in size_info and 'z' in size_info['size']:
                     asset_height = size_info['size']['z']
                     z_position = (
-                        ROBOT.table_position[2]
+                        self.resolved_robot_spec().table_position[2]
                         + asset_height / 2.0
                         + self.object_spawn_z_offset_m
                     )
@@ -666,7 +667,10 @@ class YamBimanualEnvCfg(ManipulationEnvCfg):
                     func=mdp.randomize_actuator_gains,
                     mode="reset",
                     params={
-                        "asset_cfg": SceneEntityCfg(f"{side}_arm", joint_names=["joint[1-6]"]),
+                        "asset_cfg": SceneEntityCfg(
+                            robot_spec.arm_articulation(f"{side}_arm"),
+                            joint_names=robot_spec.arm_joint_names(f"{side}_arm"),
+                        ),
                         "stiffness_distribution_params": ranges["kp_scale"],
                         "damping_distribution_params": ranges["kd_scale"],
                         "operation": "scale",
@@ -685,12 +689,65 @@ class YamBimanualEnvCfg(ManipulationEnvCfg):
         )
 
         friction = robot_spec.finger_friction
-        body_names = [finger["link"] for finger in robot_spec.fingers.values()]
         for event_name in event_names:
+            arm_name = "left_arm" if "_left_arm_" in event_name else "right_arm"
             event_cfg = getattr(self.events, event_name)
-            event_cfg.params["body_names"] = body_names
+            event_cfg.params["asset_cfg"] = SceneEntityCfg(robot_spec.arm_articulation(arm_name))
+            event_cfg.params["body_names"] = [
+                robot_spec.finger_link(finger_key, arm_name) for finger_key in robot_spec.fingers
+            ]
             event_cfg.params["static_friction"] = friction
             event_cfg.params["dynamic_friction"] = friction
+
+    def resolved_robot_spec(self):
+        """The task-resolved robot spec, else the defaults of ``ROBOT_NAME``."""
+        spec = getattr(self, "_robot_spec", None)
+        if spec is None:
+            name = getattr(type(self), "ROBOT_NAME", ROBOT.name)
+            spec = ROBOT if name == ROBOT.name else get_robot(name)
+        return spec
+
+    def configure_robot_bindings(self, robot_spec) -> None:
+        """Point the arm action, reset and proprioception terms at the spec's joints.
+
+        Each arm's terms address the articulation that carries it and its joints by
+        name, so the same manager terms serve one articulation per arm (YAM) and one
+        whole-body articulation (D1). Called by ``make_task_env`` after the scene is
+        built from the spec.
+        """
+        for side in ("left", "right"):
+            arm_name = f"{side}_arm"
+            asset = robot_spec.arm_articulation(arm_name)
+            arm_term = getattr(self.actions, f"{side}_arm_action", None)
+            if arm_term is not None:
+                arm_term.asset_name = asset
+                arm_term.joint_names = robot_spec.arm_joint_names(arm_name)
+            gripper_term = getattr(self.actions, f"{side}_gripper_action", None)
+            if gripper_term is not None:
+                gripper_term.asset_name = asset
+                gripper_term.joint_names = [robot_spec.gripper_drive_joint(arm_name)]
+            reset_term = getattr(self.events, f"reset_robot_arms_{side}", None)
+            if reset_term is not None:
+                reset_term.params["asset_cfg"] = SceneEntityCfg(
+                    asset, joint_names=robot_spec.arm_joint_names(arm_name))
+        self._set_proprioception_terms(self.observations.policy, robot_spec, only_existing=True)
+
+    @staticmethod
+    def _set_proprioception_terms(group, robot_spec, only_existing: bool = False) -> None:
+        """Arm joint and gripper observation terms, addressed by joint name."""
+        for side in ("left", "right"):
+            arm_name = f"{side}_arm"
+            asset = robot_spec.arm_articulation(arm_name)
+            terms = {
+                f"{side}_arm_joint_pos": (get_arm_joint_pos, robot_spec.arm_joint_names(arm_name)),
+                f"{side}_gripper_state": (
+                    get_gripper_continuous_state, [robot_spec.gripper_drive_joint(arm_name)]),
+            }
+            for term_name, (func, joint_names) in terms.items():
+                if only_existing and getattr(group, term_name, None) is None:
+                    continue
+                setattr(group, term_name, ObservationTermCfg(
+                    func=func, params={"asset_cfg": SceneEntityCfg(asset, joint_names=joint_names)}))
 
     def configure_observation_modalities(self, observation_modalities: list[str], **kwargs):
         """Attach observation terms for the requested sensor modalities.
@@ -714,7 +771,7 @@ class YamBimanualEnvCfg(ManipulationEnvCfg):
 
         # One image observation term per camera in the robot config, keyed
         # "<name>_camera_<suffix>" against scene sensor "<name>_camera".
-        cameras = getattr(self, "_robot_spec", ROBOT).camera_names
+        cameras = self.resolved_robot_spec().camera_names
 
         for name in cameras:
             camera = getattr(self.scene, f"{name}_camera", None)
@@ -751,10 +808,7 @@ class YamBimanualEnvCfg(ManipulationEnvCfg):
             _add_image_terms(self.observations.policy, "distance_to_image_plane", "depth")
 
         if 'proprioception' in observation_modalities:
-            self.observations.policy.left_arm_joint_pos = ObservationTermCfg(func=get_arm_joint_pos, params={"asset_cfg": SceneEntityCfg("left_arm")})
-            self.observations.policy.right_arm_joint_pos = ObservationTermCfg(func=get_arm_joint_pos, params={"asset_cfg": SceneEntityCfg("right_arm")})
-            self.observations.policy.left_gripper_state = ObservationTermCfg(func=get_gripper_continuous_state, params={"asset_cfg": SceneEntityCfg("left_arm")})
-            self.observations.policy.right_gripper_state = ObservationTermCfg(func=get_gripper_continuous_state, params={"asset_cfg": SceneEntityCfg("right_arm")})
+            self._set_proprioception_terms(self.observations.policy, self.resolved_robot_spec())
 
         if 'background_mask' in observation_modalities:
             for name in cameras:
@@ -770,3 +824,8 @@ class YamBimanualEnvCfg(ManipulationEnvCfg):
         if needs_depth_for_derived:
             print("[WARNING] Background mask observations require depth data. Enabling depth observations.")
             _add_image_terms(self.observations.policy, "distance_to_image_plane", "depth")
+
+
+# Robot whose spec the task factory loads (configs/robot/<ROBOT_NAME>.yaml). Attached
+# outside @configclass so it is not treated as a configuration field.
+YamBimanualEnvCfg.ROBOT_NAME = "yam"

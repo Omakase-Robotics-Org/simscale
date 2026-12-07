@@ -21,6 +21,7 @@ import torch
 from isaaclab.managers import SceneEntityCfg
 from isaaclab.utils.math import quat_apply, quat_conjugate, quat_from_angle_axis, quat_mul
 
+from simscale.robot.binding import arm_asset, env_robot_spec as robot_spec_of
 from simscale.robot.yam import ROBOT
 from simscale.utils.physics_events import (
     resolve_env_ids,
@@ -59,8 +60,8 @@ class GraspRayVisualizer:
         # gripper rather than the process-wide default.
         self._arm_fingers = {
             arm: tuple(
-                (finger["link"], finger_key)
-                for finger_key, finger in robot_spec.fingers.items()
+                (robot_spec.finger_link(finger_key, arm), finger_key)
+                for finger_key in robot_spec.fingers
             )
             for arm in robot_spec.arm_names
         }
@@ -194,7 +195,7 @@ class GraspRayVisualizer:
         translations, orientations, scales, indices = [], [], [], []
         for arm_name, ((b0, s0), (b1, s1)) in self._arm_fingers.items():
             try:
-                arm = self.env.scene[arm_name]
+                arm = self.env.scene[robot_spec_of(self.env).arm_articulation(arm_name)]
             except KeyError:
                 continue
             kps0 = self._finger_keypoints_world(arm, b0, s0, env_id)   # (3, 3) [tip, b1, b2]
@@ -372,7 +373,7 @@ class FrictionGraspAssist(GraspAssist):
         self.low = float(low)
         self.body_names = self.end_effector.finger_link_names  # robot fact, gripper-agnostic
         self.verbose = bool(verbose)
-        self._asset_cfg = SceneEntityCfg(arm)
+        self._asset_cfg = SceneEntityCfg(robot_spec_of(env).arm_articulation(arm))
 
     def _set(self, env_ids: torch.Tensor, value: float) -> None:
         set_rigid_body_friction(
@@ -601,7 +602,7 @@ class FixedJointGraspAssist(GraspAssist):
 
         Resolved from the view (not constructed) so any arm USD layout works.
         """
-        arm = self.env.scene[self.arm]
+        arm = arm_asset(self.env, self.arm)
         idx = arm.data.body_names.index(self.attach_link_name)
         return str(arm.root_view.link_paths[env_id][idx])
 
@@ -622,7 +623,7 @@ class FixedJointGraspAssist(GraspAssist):
 
     def _arm_link_pose_w(self, env_id: int):
         """World pose ``(pos, quat xyzw)`` of the arm's end-effector link for one env."""
-        arm = self.env.scene[self.arm]
+        arm = arm_asset(self.env, self.arm)
         idx = arm.data.body_names.index(self.attach_link_name)
         pose = arm.data.body_link_pose_w.torch[env_id, idx, :]
         return pose[:3], pose[3:]

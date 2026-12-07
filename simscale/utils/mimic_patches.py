@@ -10,6 +10,14 @@ import numpy as np
 import isaaclab.utils.math as PoseUtils
 import torch
 
+from simscale.robot.binding import (
+    action_columns,
+    arm_joint_ids,
+    arm_joint_limits,
+    arm_joint_pos,
+    env_robot_spec,
+)
+
 from simscale.utils.transforms import get_delta_object_pose
 
 # Register the object-relative transform used by coordinated subtasks.
@@ -183,9 +191,7 @@ def hold_sequential_constraint_at_zero():
                 if isinstance(held_waypoint.noise, torch.Tensor)
                 else 0.0
             )
-            live_joint_target = self.env.scene[eef_name].data.joint_pos.torch[
-                env_id, :6
-            ].clone()
+            live_joint_target = arm_joint_pos(self.env, eef_name)[env_id].clone()
             held_waypoint.pose.mimic_joint_position_target = live_joint_target
             return [held_waypoint, *merged]
         return merged
@@ -396,17 +402,18 @@ def enable_endpoint_only_subtasks():
         live_joint_target = (
             previous_joint_target.clone()
             if previous_joint_target is not None
-            else self.env.scene[eef_name].data.joint_pos.torch[env_id, :6].clone()
+            else arm_joint_pos(self.env, eef_name)[env_id].clone()
         )
         if getattr(subtask_cfg, "hold_last_command_only", False):
             # A support grasp has nonzero servo tracking error under load.
             # Replacing its command by achieved joints unloads that support.
             # Keep the last issued command constant for this opt-in protocol.
-            start = 0 if eef_name == "left_arm" else 7
-            live_joint_target = self.env.action_manager.action[env_id, start:start + 6].clone()
-        if live_joint_target.shape != (6,):
+            arm_columns = action_columns(env_robot_spec(self.env))[eef_name][0]
+            live_joint_target = self.env.action_manager.action[env_id, arm_columns].clone()
+        dof = len(arm_joint_ids(self.env, eef_name))
+        if live_joint_target.shape != (dof,):
             raise ValueError(
-                f"Previous-target hold expects six joints for {eef_name}, got "
+                f"Previous-target hold expects {dof} joints for {eef_name}, got "
                 f"shape {tuple(live_joint_target.shape)}"
             )
         held_waypoint.pose.mimic_joint_position_target = live_joint_target
@@ -447,14 +454,14 @@ def sample_joint_target_within_limits(
     """Sample one bounded uniform offset per source joint for a motion segment.
 
     Args:
-        source_target: Source joint positions in radians, shape ``(6,)``.
-        joint_limits: Lower and upper limits in radians, shape ``(6, 2)``.
+        source_target: Source joint positions in radians, shape ``(dof,)``.
+        joint_limits: Lower and upper limits in radians, shape ``(dof, 2)``.
         noise_degrees: Maximum absolute per-joint offset in degrees.
     """
     if noise_degrees < 0:
         raise ValueError("noise_degrees must be nonnegative")
-    if source_target.shape != (6,) or joint_limits.shape != (6, 2):
-        raise ValueError("Expected six source joints and six lower/upper joint limits")
+    if source_target.ndim != 1 or joint_limits.shape != (source_target.shape[0], 2):
+        raise ValueError("Expected one lower/upper joint limit per source joint")
     target = source_target.to(device=joint_limits.device, dtype=joint_limits.dtype)
     radius = math.radians(noise_degrees)
     lower = torch.maximum(target - radius, joint_limits[:, 0])
@@ -623,7 +630,7 @@ def enable_source_joint_subtasks():
 
         noise_degrees = float(getattr(subtask_cfg, "source_joint_target_noise_deg", 0.0))
         if noise_degrees:
-            arm_limits = self.env.scene[eef_name].data.joint_pos_limits.torch[env_id, :6]
+            arm_limits = arm_joint_limits(self.env, eef_name)[env_id]
             joint_target = sample_joint_target_within_limits(
                 joint_target, arm_limits, noise_degrees
             )
@@ -663,14 +670,14 @@ def enable_source_joint_subtasks():
             )
 
         target = source_joint_target.to(device=self.env.device, dtype=torch.float32)
-        if target.shape != (6,):
+        dof = len(arm_joint_ids(self.env, eef_name))
+        if target.shape != (dof,):
             raise ValueError(
-                f"Expected six source joints for {eef_name}, got shape {tuple(target.shape)}"
+                f"Expected {dof} source joints for {eef_name}, got shape {tuple(target.shape)}"
             )
 
         if source_joint_mode == "interpolate":
-            arm = self.env.scene[eef_name]
-            start = arm.data.joint_pos.torch[env_id, :6].clone()
+            start = arm_joint_pos(self.env, eef_name)[env_id].clone()
             num_waypoints = len(merged)
             # A SEQUENTIAL latter subtask has one exact copy of the previous
             # waypoint prepended by hold_sequential_constraint_at_zero(). Preserve
