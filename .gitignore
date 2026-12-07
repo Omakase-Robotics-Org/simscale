@@ -21,3 +21,5 @@ build/
 # Public dataset download locations used by the CLI and quickstart.
 /data/
 /simscale_datasets/
+simscale/robot/d1/usd/
+objects/CoffeeServer_d1/*/*.usd*

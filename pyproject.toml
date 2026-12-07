@@ -41,6 +41,7 @@ include = ["simscale", "simscale.*"]
 simscale = [
     "configs/*.yaml", "configs/**/*.yaml", "robot/**/*.usd", "robot/**/*.usda",
     "robot/**/*.png", "robot/**/*.json", "robot/**/*.yaml", "robot/**/*.stl",
+    "robot/**/*.urdf", "configs/tasks/data/*.json",
     "evaluation/programs/data/*.npz",
 ]
 

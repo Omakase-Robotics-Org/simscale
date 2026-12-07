@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "wrist_end_effector": "d1/gripper_default",
+  "cameras": {
+    "head": {
+      "model": "pinhole",
+      "hfov_deg": 55.58707311947161,
+      "parent_link": "head_link",
+      "position_m": [
+        0.097157,
+        -0.067339,
+        -0.028525
+      ],
+      "rotation_matrix": [
+        [
+          -0.08111698354318463,
+          -0.22471536273575932,
+          0.9710422445658021
+        ],
+        [
+          -0.017951609512477457,
+          0.9744241687580594,
+          0.22399839074439076
+        ],
+        [
+          -0.9965429116183439,
+          0.0007383025811476717,
+          -0.08307635170451592
+        ]
+      ],
+      "intrinsics": {
+        "width": 640,
+        "height": 480,
+        "fx": 607.1,
+        "fy": 607.2,
+        "cx": 325.4,
+        "cy": 252.7,
+        "distortion": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "source": "Intel RealSense D435 nominal lens, manipulation-kit 0.34.0 preset d1"
+      }
+    },
+    "left_wrist": {
+      "model": "pinhole",
+      "hfov_deg": 81.7414091337224,
+      "position_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "intrinsics": {
+        "width": 640,
+        "height": 480,
+        "fx": 369.8,
+        "fy": 369.6,
+        "cx": 319.0,
+        "cy": 239.6,
+        "distortion_model": "brown_conrady_rational",
+        "distortion": [
+          -1.1298697,
+          0.63394988,
+          0.00015658,
+          0.00041061,
+          -0.10030815,
+          -1.1095551,
+          0.60702628,
+          -0.08976425
+        ],
+        "source": "Orbbec Gemini 305 (USB 2bc5:0840) nominal lens, manipulation-kit 0.34.0 preset d1"
+      }
+    },
+    "right_wrist": {
+      "model": "pinhole",
+      "hfov_deg": 81.7414091337224,
+      "position_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "intrinsics": {
+        "width": 640,
+        "height": 480,
+        "fx": 369.8,
+        "fy": 369.6,
+        "cx": 319.0,
+        "cy": 239.6,
+        "distortion_model": "brown_conrady_rational",
+        "distortion": [
+          -1.1298697,
+          0.63394988,
+          0.00015658,
+          0.00041061,
+          -0.10030815,
+          -1.1095551,
+          0.60702628,
+          -0.08976425
+        ],
+        "source": "Orbbec Gemini 305 (USB 2bc5:0840) nominal lens, manipulation-kit 0.34.0 preset d1"
+      }
+    }
+  },
+  "provenance": {
+    "robot": "d1-jp-202611130002",
+    "status": "NOMINAL - no measured calibration exists for this robot; copied from robot/calibration/kit-d1/cameras.json (the kit preset d1: AG-100-100 hand, Orbbec Gemini 305 wrist cameras). Checked against the coffee-pour recordings by scenes/coffee-pour (head silhouette and cup back-projection residuals in episodes.json).",
+    "copied_from": "robot/calibration/kit-d1/cameras.json",
+    "kit_provenance": {
+      "kit_version": "0.34.0",
+      "kit_commit": "03df99bd2eb7a309dacd8300f1a524f7b43c9534",
+      "preset": "d1",
+      "summary": "D1, production configuration: body revision 2, 100 mm two-finger grippers, Gemini 305 wrist cameras",
+      "head": "composed head_link -> head camera optical frame of the preset; no per-robot calibration",
+      "wrists": "the asset's wrist optical frames, which equal the preset's; nominal lens"
+    },
+    "head_correction": {
+      "method": "scripts/calib/fit_coffee_head_camera.py: optical-frame rotation fitted to annotated AG fingertip and pinch pixels (forward kinematics of the recorded joints)",
+      "dataset": "OmakaseAI/coffee-pour-20261127-eyhd@34a17dd8",
+      "rotation_xyz_deg": [
+        2.0208072651120177,
+        4.760770935886803,
+        0.21012227611292586
+      ],
+      "rms_px_nominal": 63.035054527454264,
+      "rms_px_corrected": 6.3181022831442855,
+      "annotations": [
+        [
+          101,
+          15,
+          "left_r_tip",
+          [
+            18.0,
+            390.0
+          ]
+        ],
+        [
+          101,
+          15,
+          "left_l_tip",
+          [
+            65.0,
+            391.0
+          ]
+        ],
+        [
+          101,
+          15,
+          "right_r_tip",
+          [
+            508.0,
+            398.0
+          ]
+        ],
+        [
+          101,
+          15,
+          "right_l_tip",
+          [
+            555.0,
+            399.0
+          ]
+        ],
+        [
+          101,
+          181,
+          "right_pinch",
+          [
+            520.0,
+            225.0
+          ]
+        ]
+      ]
+    }
+  }
+}

@@ -133,10 +133,10 @@ class RobotSpec:
         """Per-step gripper travel for continuous open/close control.
 
         Returns:
-            float: One twentieth of the magnitude of the open joint position in meters, so a held button
+            float: One twentieth of the open-to-closed finger travel in meters, so a held button
                 fully opens the gripper over ~20 control steps.
         """
-        return abs(self.finger_open("left")) / 20
+        return abs(self.finger_closed("left") - self.finger_open("left")) / 20
 
     # ---- arms ----------------------------------------------------------
     @property

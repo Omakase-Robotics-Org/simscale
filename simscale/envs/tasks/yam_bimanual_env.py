@@ -67,8 +67,11 @@ def _apply_resolved_config(cfg: YamBimanualEnvCfg, cfg_yaml: dict) -> None:
         cfg.sim.device = sim_yaml['device']
     if 'episode_length_s' in sim_yaml:
         cfg.episode_length_s = float(sim_yaml['episode_length_s'])
-    if 'workstation' in cfg_yaml:
-        cfg.scene.workstation.spawn.usd_path = resolve_workstation_usd_path(
+    # A scene whose workstation is not a USD file (for example a primitive table)
+    # keeps its own geometry.
+    workstation_spawn = getattr(getattr(cfg.scene, 'workstation', None), 'spawn', None)
+    if 'workstation' in cfg_yaml and hasattr(workstation_spawn, 'usd_path'):
+        workstation_spawn.usd_path = resolve_workstation_usd_path(
             cfg_yaml['workstation']['asset']
         )
     # Grasp-detection thresholds are a robot property (configs/robot/yam.yaml grasp:) read by

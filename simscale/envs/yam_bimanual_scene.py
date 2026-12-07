@@ -88,37 +88,49 @@ class YamBimanualSceneCfg(InteractiveSceneCfg):
         print(f"[INFO] Left arm: pos={spec.arm_position('left')}, quat={spec.arm_quaternion('left')}")
         print(f"[INFO] Right arm: pos={spec.arm_position('right')}, quat={spec.arm_quaternion('right')}")
 
-        # Camera intrinsics were calibrated at this (width, height); the pinhole spawn cfg
-        # uses it to convert intrinsics to focal length/aperture, decoupled from render res.
-        calib_width, calib_height = spec.intrinsic_resolution
+        build_cameras(self, spec, renderer_cfg=renderer_cfg)
 
-        # The task factory applies per-task and CLI overrides after scene construction.
-        rendering = get_task_config(None)["rendering"]
-        if renderer_cfg is None:
-            renderer_cfg = get_camera_settings().make_renderer_cfg()
 
-        # One Camera per camera in the robot config (spec.camera_names). Each camera's
-        # mount is its prim_path (a world prim, or under an arm link so it follows the arm);
-        # adding a camera is a config entry, not code. Scene attribute = "<name>_camera".
-        for name in spec.camera_names:
-            setattr(self, f"{name}_camera", CameraCfg(
-                prim_path=spec.camera_prim_path(name),
-                update_period=0.0,
-                height=rendering["render_height"],
-                width=rendering["render_width"],
-                data_types=["rgb"],
-                renderer_cfg=renderer_cfg.copy(),
-                spawn=sim_utils.PinholeCameraCfg.from_intrinsic_matrix(
-                    intrinsic_matrix=intrinsics_to_matrix(spec.camera_intrinsics(name)),
-                    width=calib_width,
-                    height=calib_height,
-                    f_stop=0.0,
-                    projection_type="pinhole",
-                    lock_camera=False,
-                ),
-                offset=CameraCfg.OffsetCfg(
-                    pos=spec.camera_position(name),
-                    rot=spec.camera_quaternion_opengl(name),
-                    convention="opengl",
-                ),
-            ))
+def build_cameras(scene_cfg, spec, *, renderer_cfg=None) -> None:
+    """Add one tiled camera per ``spec.camera_names`` entry as ``<name>_camera``.
+
+    Each camera's mount is its prim_path (a world prim, or under a robot link so it
+    follows that link); adding a camera is a config entry, not code.
+
+    Args:
+        scene_cfg (InteractiveSceneCfg): Scene configuration to add the cameras to.
+        spec (RobotSpec): Robot spec holding the camera calibration.
+        renderer_cfg: Renderer configuration shared by the camera views.
+            Each sensor receives its own copy. Defaults to the session settings.
+    """
+    # Camera intrinsics were calibrated at this (width, height); the pinhole spawn cfg
+    # uses it to convert intrinsics to focal length/aperture, decoupled from render res.
+    calib_width, calib_height = spec.intrinsic_resolution
+
+    # The task factory applies per-task and CLI overrides after scene construction.
+    rendering = get_task_config(None)["rendering"]
+    if renderer_cfg is None:
+        renderer_cfg = get_camera_settings().make_renderer_cfg()
+
+    for name in spec.camera_names:
+        setattr(scene_cfg, f"{name}_camera", CameraCfg(
+            prim_path=spec.camera_prim_path(name),
+            update_period=0.0,
+            height=rendering["render_height"],
+            width=rendering["render_width"],
+            data_types=["rgb"],
+            renderer_cfg=renderer_cfg.copy(),
+            spawn=sim_utils.PinholeCameraCfg.from_intrinsic_matrix(
+                intrinsic_matrix=intrinsics_to_matrix(spec.camera_intrinsics(name)),
+                width=calib_width,
+                height=calib_height,
+                f_stop=0.0,
+                projection_type="pinhole",
+                lock_camera=False,
+            ),
+            offset=CameraCfg.OffsetCfg(
+                pos=spec.camera_position(name),
+                rot=spec.camera_quaternion_opengl(name),
+                convention="opengl",
+            ),
+        ))

@@ -1,0 +1,200 @@
+# D1 wheeled dual-arm mobile manipulator with DH-Robotics AG-100-100 grippers
+# and Gemini 305 wrist cameras (manipulation-kit preset "d1").
+# Tasks may override these values under their robot block.
+#
+# Sources (d1-isaaclab 0da1da42a4073c283b23ed1d9257ec20e24be879):
+#   description/d1_bimanual_ag100.urdf  = robot/d1_bimanual_ag100.urdf (sha256 88c0530c...)
+#   asset.usd_file                      = robot/usd/d1_bimanual_ag100.usd (+ configuration/ LFS layers)
+#   cameras                              = robot/calibration/d1-jp-202611130002/cameras.json
+#   controller                          = source/d1_isaaclab/d1_isaaclab/robots/d1.py and
+#                                         scenes/coffee-pour/scene.json robot.arm_pd
+
+# One whole-body articulation carries base, lift, neck and both arms. Its root
+# link "world" is welded to the floor; the planar base joints are held by a stiff
+# drive (fixed base). The real base is a differential drive: a mobile-base task
+# must command base_x/base_y along the heading, never sideways.
+asset:
+  usd_file: d1_bimanual_ag100.usd        # under simscale/robot/d1/usd/ (scripts/d1/import_d1_assets.py)
+  urdf_file: d1_bimanual_ag100.urdf      # under simscale/robot/d1/description/
+  scene_entity: robot
+  prim_root: Robot
+  root_link: world
+
+# Body pose held during tabletop tasks (URDF joint values). The lift is the
+# physical extension (0-0.30 m). URDF neck_tilt is positive DOWN; the daemon and
+# the recorded datasets use the opposite tilt sign (URDF tilt = -dataset tilt).
+body:
+  base: {base_x_joint: 0.0, base_y_joint: 0.0, base_yaw_joint: 0.0}
+  lift_joint: 0.115
+  neck_pan_joint: -0.0281
+  neck_tilt_joint: 0.6314
+
+# Wrist-forward ready pose of the recorded datasets (d1_isaaclab.home_pose.DATASET_HOME_RAD,
+# degrees A = (-48.506, 72.928, 75.443, -109.817, 68.867, -7.268, 18.124), B mirrored).
+home:
+  left_arm_joint1: -0.846589
+  left_arm_joint2: 1.272834
+  left_arm_joint3: 1.316729
+  left_arm_joint4: -1.916668
+  left_arm_joint5: 1.201956
+  left_arm_joint6: -0.126851
+  left_arm_joint7: 0.316323
+  right_arm_joint1: 0.846589
+  right_arm_joint2: 1.272834
+  right_arm_joint3: -1.316729
+  right_arm_joint4: -1.916668
+  right_arm_joint5: -1.201956
+  right_arm_joint6: -0.126851
+  right_arm_joint7: -0.316323
+
+# Joint limits copied from the URDF (verified equal by tests/d1/test_d1_spec.py).
+joint_limits:
+  lift_joint: [0.0, 0.3]
+  neck_pan_joint: [-1.57, 1.57]
+  neck_tilt_joint: [-0.35, 0.65]
+  arm_joint1: [-3.0194, 3.0194]
+  arm_joint2: [-2.0595, 2.0595]
+  arm_joint3: [-3.0194, 3.0194]
+  arm_joint4: [-2.5307, 0.7854]
+  arm_joint5: [-3.0194, 3.0194]
+  arm_joint6: [-1.0472, 1.0472]
+  arm_joint7: [-1.5708, 1.5708]
+  ee_jaw_r_joint: [0.0, 0.0503791]
+
+# Wrist roll limit coupled to joint 6, measured: |J7| <= f(|J6|), linear through
+# the points (deg), capped at the URDF's 90 deg and lowered by margin_deg.
+# J6 30 deg -> J7 65 deg; J6 55 deg -> J7 39 deg.
+wrist_coupling:
+  enforce: true
+  points_deg: [[30.0, 65.0], [55.0, 39.0]]
+  nominal_deg: 90.0
+  margin_deg: 0.0
+
+gripper:
+  finger_friction: 1.0
+  model: ag100
+  models:
+    ag100:
+      usd_file: d1_bimanual_ag100.usd
+  # The action column is the driven jaw's prismatic position in meters. The
+  # second jaw and the linkage bars follow it through PhysX mimic joints in the
+  # asset, so nothing is mirrored by the environment. Pad gap = 0.100 m (1 - q / 0.0503791).
+  drive_joint: "{side}_ee_jaw_r_joint"
+  mirror_joints: []
+  left_finger_open_pos: 0.0
+  left_finger_closed_pos: 0.0503791
+  right_finger_open_pos: 0.0
+  right_finger_closed_pos: 0.0503791
+  attach_link: "{side}_ee_base"
+  # Recorded datasets store jaw closedness c in [0, 1] with 1.0 = closed, on the
+  # hand's own stroke (c = 1 - pad gap / 100 mm; the coffee-pour recordings use
+  # 0.70 open, 1.00 closed). The hardware CAN reading is 0 = closed, i.e. 1 - c.
+  # simscale.robot.d1.gripper converts between c and the jaw joint position.
+  dataset_closedness:
+    scale: stroke
+    joint_at_closed: 0.0503791
+
+arms:
+  left:
+    articulation: robot
+    prim_root: Robot
+    joints: ["{side}_arm_joint1", "{side}_arm_joint2", "{side}_arm_joint3", "{side}_arm_joint4",
+             "{side}_arm_joint5", "{side}_arm_joint6", "{side}_arm_joint7"]
+    eef_link: "{side}_arm_flange"
+    base_link: "{side}_arm_base"
+    lerobot_names: [left_arm_joint1.pos, left_arm_joint2.pos, left_arm_joint3.pos, left_arm_joint4.pos,
+                    left_arm_joint5.pos, left_arm_joint6.pos, left_arm_joint7.pos, left_gripper.pos]
+  right:
+    articulation: robot
+    prim_root: Robot
+    joints: ["{side}_arm_joint1", "{side}_arm_joint2", "{side}_arm_joint3", "{side}_arm_joint4",
+             "{side}_arm_joint5", "{side}_arm_joint6", "{side}_arm_joint7"]
+    eef_link: "{side}_arm_flange"
+    base_link: "{side}_arm_base"
+    lerobot_names: [right_arm_joint1.pos, right_arm_joint2.pos, right_arm_joint3.pos, right_arm_joint4.pos,
+                    right_arm_joint5.pos, right_arm_joint6.pos, right_arm_joint7.pos, right_gripper.pos]
+
+# Contact force threshold of the coffee-pour judge (both pads > 0.5 N).
+grasp:
+  normal_force_thresh: 0.5
+  check_pad: true
+  pad_min_frac: 0.0
+  pad_max_frac: 1.0
+
+# SimScale's three camera slots. "top" is the D1 head camera (RealSense D435)
+# on head_link; it moves with the neck. Wrist cameras sit on the URDF optical
+# frames. Real wrist lenses are wide (Gemini 305, rational distortion); the
+# render here is the pinhole part of the nominal lens.
+# quaternion_opengl is the ROS optical pose followed by a 180 deg turn about x.
+cameras:
+  intrinsic_resolution: [640, 480]
+  top:
+    prim_path: "{ENV_REGEX_NS}/Robot/head_link/head_camera"
+    position: [0.097157, -0.067339, -0.028525]
+    quaternion_opengl: [0.082969, 0.672724, 0.076838, -0.731201]
+    intrinsics: {fx: 607.1, fy: 607.2, cx: 325.4, cy: 252.7}
+    lerobot_key: head
+  left_wrist:
+    prim_path: "{ENV_REGEX_NS}/Robot/left_wrist_camera_color_optical_frame/wrist_camera"
+    position: [0.0, 0.0, 0.0]
+    quaternion_opengl: [0.0, 1.0, 0.0, 0.0]
+    intrinsics: {fx: 369.8, fy: 369.6, cx: 319.0, cy: 239.6}
+    lerobot_key: left_wrist
+  right_wrist:
+    prim_path: "{ENV_REGEX_NS}/Robot/right_wrist_camera_color_optical_frame/wrist_camera"
+    position: [0.0, 0.0, 0.0]
+    quaternion_opengl: [0.0, 1.0, 0.0, 0.0]
+    intrinsics: {fx: 369.8, fy: 369.6, cx: 319.0, cy: 239.6}
+    lerobot_key: right_wrist
+
+# Table in the robot base frame (x forward, y left, z up): top-surface centre,
+# extents and corners. Default = the coffee-pour demo table served at 0.745 m.
+table:
+  position: [0.66, -0.06, 0.745]
+  size: [0.6, 1.2, 0.745]
+  bottom_left: [0.36, 0.54, 0.745]
+  top_right: [0.96, -0.66, 0.745]
+
+# Finger pads: the finger collision box of each jaw link (18 x 21 x 34 mm).
+# lf = jaw_l, rf = jaw_r; keypoints [tip, base1, base2] on the inner face.
+fingers:
+  lf:
+    path: "{side}_ee_jaw_l_link"
+    keypoints:
+      - [0.00615, 0.0, 0.03903]
+      - [0.00615, 0.0105, 0.00503]
+      - [0.00615, -0.0105, 0.00503]
+  rf:
+    path: "{side}_ee_jaw_r_link"
+    keypoints:
+      - [-0.00615, 0.0, 0.03903]
+      - [-0.00615, 0.0105, 0.00503]
+      - [-0.00615, -0.0105, 0.00503]
+
+# PD gains (stiffness N m/rad or N/m, damping N m s/rad or N s/m), per actuator group.
+controller:
+  arm:      {stiffness: 4000.0,   damping: 80.0}
+  gripper:  {stiffness: 2000.0,   damping: 100.0}
+  lift:     {stiffness: 200000.0, damping: 20000.0}
+  neck:     {stiffness: 50.0,     damping: 5.0}
+  base:     {stiffness: 10000000.0, damping: 100000.0}
+
+# Drive effort limits (N m or N) for the same groups.
+actuator_effort:
+  gripper: 200.0
+  lift: 2000.0
+  base: 10000000.0
+
+controller_randomization:
+  enabled: false
+  kp_scale: [0.90, 1.10]
+  kd_scale: [0.85, 1.15]
+
+# Solver iterations measured for the AG-100 linkage (mimic joints): 64 / 4.
+articulation:
+  solver_position_iteration_count: 64
+  solver_velocity_iteration_count: 4
+  enabled_self_collisions: false
+
+physics:
+  disable_gravity: false
